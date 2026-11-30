@@ -14,6 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
+import call_outcomes
+
 TENANT = "11111111-1111-4111-8111-111111111111"
 CLIENT = "22222222-2222-4222-8222-222222222222"
 
@@ -355,7 +357,7 @@ def test_a_finished_call_is_written_in_the_carriers_words(monkeypatch, status, d
     import commands_api as ca
 
     conn = RecordingConn()
-    _patch_tx(monkeypatch, ca, conn)
+    _patch_tx(monkeypatch, call_outcomes, conn)  # record_call_outcome reads tenant_tx there (35-02 slice 5)
     asyncio.run(ca.record_call_outcome("call-uuid-1", status, duration))
     session = [a for sql, a in conn.executed if "UPDATE live_call_sessions" in sql]
     assert session and session[0][1] == "completed" and session[0][2] == status
@@ -370,14 +372,14 @@ def test_a_completed_call_with_no_duration_is_not_narrated_as_answered(monkeypat
     import commands_api as ca
 
     conn = RecordingConn()
-    _patch_tx(monkeypatch, ca, conn)
+    _patch_tx(monkeypatch, call_outcomes, conn)  # record_call_outcome reads tenant_tx there (35-02 slice 5)
     asyncio.run(ca.record_call_outcome("call-uuid-1", "completed", None))
     sql, args = [(q, a) for q, a in conn.executed if "INSERT INTO client_activities" in q][0]
     assert "NOT ans.answered THEN $6" in sql and "provider_call_outcomes o" in sql
     assert "started_at" not in sql   # an agent's transcript can set that
     assert args[4] is True and args[5] == "Call completed; answer not confirmed"
     conn = RecordingConn()
-    _patch_tx(monkeypatch, ca, conn)
+    _patch_tx(monkeypatch, call_outcomes, conn)  # record_call_outcome reads tenant_tx there (35-02 slice 5)
     asyncio.run(ca.record_call_outcome("CA1", "completed", None, provider="twilio"))
     args = [a for q, a in conn.executed if "INSERT INTO client_activities" in q][0]
     assert args[4] is False and args[1] == "Call answered and ended" and args[6] is True
@@ -387,7 +389,7 @@ def test_ringing_writes_nothing_and_answered_only_starts_the_session(monkeypatch
     import commands_api as ca
 
     conn = RecordingConn()
-    _patch_tx(monkeypatch, ca, conn)
+    _patch_tx(monkeypatch, call_outcomes, conn)  # record_call_outcome reads tenant_tx there (35-02 slice 5)
     asyncio.run(ca.record_call_outcome("call-uuid-1", "ringing"))
     assert conn.executed == []
     asyncio.run(ca.record_call_outcome("call-uuid-1", "in-progress"))

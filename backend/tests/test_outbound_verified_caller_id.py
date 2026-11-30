@@ -318,7 +318,9 @@ def test_duplicate_status_callback_for_same_callsid_is_idempotent(patched_webhoo
     import ast
     import pathlib
 
-    text = pathlib.Path(ca.__file__).read_text()
+    import call_outcomes  # both functions moved there verbatim (35-02 slice 5)
+
+    text = pathlib.Path(call_outcomes.__file__).read_text()
     tree = ast.parse(text)
     node = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef)
                 and n.name == "_update_call_session_async")

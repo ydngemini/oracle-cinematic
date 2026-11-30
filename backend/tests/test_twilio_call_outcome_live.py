@@ -53,6 +53,7 @@ async def _scenario(monkeypatch):
     import asyncpg
 
     import commands_api
+    import call_outcomes
     import twilio_voice_routes
     import speed_to_lead
     import twilio_call_handler
@@ -76,7 +77,7 @@ async def _scenario(monkeypatch):
     async def cleanup(call_sid):
         states.pop(call_sid, None)
 
-    real_answered = commands_api._record_call_answered
+    real_answered = call_outcomes._record_call_answered
 
     async def spy_answered(call_id):
         answered.append(call_id)
@@ -85,7 +86,7 @@ async def _scenario(monkeypatch):
     monkeypatch.setattr(twilio_voice_routes, "_verify_outbound_twilio_signature", _signature_checked)
     monkeypatch.setattr(twilio_call_handler, "load_twilio_call_state", load_state)
     monkeypatch.setattr(twilio_call_handler, "cleanup_twilio_call", cleanup)
-    monkeypatch.setattr(commands_api, "_record_call_answered", spy_answered)
+    monkeypatch.setattr(call_outcomes, "_record_call_answered", spy_answered)  # 35-02 slice 5
 
     async def post(form):
         return (await commands_api.twilio_status_webhook(_Request(form))).status_code
