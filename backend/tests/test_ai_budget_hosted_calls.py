@@ -1163,9 +1163,9 @@ def test_a_realtime_call_whose_budget_cannot_be_read_in_time_is_refused_not_pass
     statement) is an unreadable budget once its time is up — never a pass."""
     import time
 
-    import commands_api
+    import realtime_admission
 
-    monkeypatch.setattr(commands_api, "_REALTIME_ADMISSION_SECONDS", 0.1)
+    monkeypatch.setattr(realtime_admission, "_REALTIME_ADMISSION_SECONDS", 0.1)
     controls["row"] = "stall"
     opened: list = []
     run, socket, said = _twilio_media(monkeypatch, {"tenant_id": TENANT}, opened)

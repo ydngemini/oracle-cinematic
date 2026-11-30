@@ -14,7 +14,7 @@ import asyncio
 
 import pytest
 
-import commands_api
+import realtime_admission
 from tests.test_ai_budget_hosted_calls import (
     CALLER,
     OTHER_TENANT,
@@ -30,7 +30,7 @@ ROUTES = ["acs", "twilio", "plivo", "plivo-elevenlabs"]
 
 @pytest.fixture(autouse=True)
 def _clean_slots(monkeypatch):
-    monkeypatch.setattr(commands_api, "_REALTIME_ACTIVE", {})
+    monkeypatch.setattr(realtime_admission, "_REALTIME_ACTIVE", {})
     monkeypatch.delenv("ORACLE_REALTIME_MAX_CALLS_PER_BROKERAGE", raising=False)
 
 
@@ -45,7 +45,7 @@ def test_cap_setting_parses_and_falls_back(monkeypatch, value, expected):
     """Pilot default 5 (owner 2026-11-16); 20 stays configurable."""
     if value is not None:
         monkeypatch.setenv("ORACLE_REALTIME_MAX_CALLS_PER_BROKERAGE", value)
-    assert commands_api._realtime_call_cap() == expected
+    assert realtime_admission._realtime_call_cap() == expected
 
 
 @pytest.mark.parametrize("raw, is_dev, expected, warns", [
@@ -61,18 +61,18 @@ def test_production_can_never_be_unlimited(monkeypatch, caplog, raw, is_dev, exp
     monkeypatch.setattr(config, "IS_DEV", is_dev)
     monkeypatch.setenv("ORACLE_REALTIME_MAX_CALLS_PER_BROKERAGE", raw)
     caplog.set_level("WARNING")
-    assert commands_api._realtime_call_cap() == expected
+    assert realtime_admission._realtime_call_cap() == expected
     assert ("ORACLE_REALTIME_MAX_CALLS_PER_BROKERAGE" in caplog.text) is warns
 
 
 def test_slots_stop_at_the_cap_and_come_back_on_release(monkeypatch):
     monkeypatch.setenv("ORACLE_REALTIME_MAX_CALLS_PER_BROKERAGE", "2")
-    assert commands_api._acquire_realtime_slot(TENANT)
-    assert commands_api._acquire_realtime_slot(TENANT)
-    assert not commands_api._acquire_realtime_slot(TENANT)
-    assert commands_api._acquire_realtime_slot(OTHER_TENANT), "another brokerage has its own count"
-    commands_api._release_realtime_slot(TENANT)
-    assert commands_api._acquire_realtime_slot(TENANT)
+    assert realtime_admission._acquire_realtime_slot(TENANT)
+    assert realtime_admission._acquire_realtime_slot(TENANT)
+    assert not realtime_admission._acquire_realtime_slot(TENANT)
+    assert realtime_admission._acquire_realtime_slot(OTHER_TENANT), "another brokerage has its own count"
+    realtime_admission._release_realtime_slot(TENANT)
+    assert realtime_admission._acquire_realtime_slot(TENANT)
 
 
 def test_zero_means_no_cap_in_dev(monkeypatch):
@@ -80,13 +80,13 @@ def test_zero_means_no_cap_in_dev(monkeypatch):
 
     monkeypatch.setattr(config, "IS_DEV", True)
     monkeypatch.setenv("ORACLE_REALTIME_MAX_CALLS_PER_BROKERAGE", "0")
-    assert all(commands_api._acquire_realtime_slot(TENANT) for _ in range(100))
+    assert all(realtime_admission._acquire_realtime_slot(TENANT) for _ in range(100))
 
 
 @pytest.mark.parametrize("route", ROUTES)
 def test_a_brokerage_at_its_cap_never_opens_another_bridge(monkeypatch, controls, caplog, route):  # noqa: F811 - the parameter is the pytest fixture imported above
     monkeypatch.setenv("ORACLE_REALTIME_MAX_CALLS_PER_BROKERAGE", "2")
-    commands_api._REALTIME_ACTIVE[TENANT] = 2
+    realtime_admission._REALTIME_ACTIVE[TENANT] = 2
     opened: list = []
     caplog.set_level("INFO")
     run, socket, said = _MEDIA_ROUTES[route](monkeypatch, _state(), opened)
@@ -95,18 +95,18 @@ def test_a_brokerage_at_its_cap_never_opens_another_bridge(monkeypatch, controls
     _refusal_was_said(route, said())
     assert socket.closed_code == 1000
     assert "brokerage_call_cap" in caplog.text
-    assert commands_api._REALTIME_ACTIVE == {TENANT: 2}, "a refused call must not change the count"
+    assert realtime_admission._REALTIME_ACTIVE == {TENANT: 2}, "a refused call must not change the count"
 
 
 @pytest.mark.parametrize("route", ROUTES)
 def test_another_brokerage_at_its_cap_does_not_block_this_one(monkeypatch, controls, route):  # noqa: F811 - the parameter is the pytest fixture imported above
     monkeypatch.setenv("ORACLE_REALTIME_MAX_CALLS_PER_BROKERAGE", "2")
-    commands_api._REALTIME_ACTIVE[OTHER_TENANT] = 2
+    realtime_admission._REALTIME_ACTIVE[OTHER_TENANT] = 2
     opened: list = []
     run, _socket, _said = _MEDIA_ROUTES[route](monkeypatch, _state(), opened)
     asyncio.run(run)
     assert opened == ["constructed", "run"]
-    assert commands_api._REALTIME_ACTIVE == {OTHER_TENANT: 2}, "the slot taken was given back"
+    assert realtime_admission._REALTIME_ACTIVE == {OTHER_TENANT: 2}, "the slot taken was given back"
 
 
 @pytest.mark.parametrize("route", ["plivo", "twilio"])
@@ -128,8 +128,8 @@ def test_the_slot_is_released_when_the_bridge_fails(monkeypatch, controls, route
     )
     asyncio.run(run)
     assert socket.closed_code == 1011
-    assert commands_api._REALTIME_ACTIVE == {}
-    assert commands_api._acquire_realtime_slot(TENANT), "the failed call left its slot taken"
+    assert realtime_admission._REALTIME_ACTIVE == {}
+    assert realtime_admission._acquire_realtime_slot(TENANT), "the failed call left its slot taken"
 
 
 _BRIDGE_NAMES = {"twilio": "TwilioQwenRealtimeBridge", "plivo": "PlivoQwenRealtimeBridge",
@@ -158,7 +158,7 @@ def test_the_slot_is_released_when_the_bridge_cannot_be_built(monkeypatch, contr
             asyncio.run(run)
     else:
         asyncio.run(run)
-    assert commands_api._REALTIME_ACTIVE == {}, "a call whose bridge never opened kept its slot"
+    assert realtime_admission._REALTIME_ACTIVE == {}, "a call whose bridge never opened kept its slot"
 
 
 @pytest.mark.parametrize("route", ["acs", "plivo", "twilio"])
@@ -178,7 +178,7 @@ def test_the_slot_is_released_when_the_call_task_is_cancelled(monkeypatch, contr
     monkeypatch.setattr(qwen_omni_realtime, _BRIDGE_NAMES[route], _Cancelled)
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(run)
-    assert commands_api._REALTIME_ACTIVE == {}, "a cancelled call kept its slot"
+    assert realtime_admission._REALTIME_ACTIVE == {}, "a cancelled call kept its slot"
 
 
 def test_plivo_takes_no_slot_when_the_engine_cannot_be_chosen(monkeypatch, controls):  # noqa: F811 - the parameter is the pytest fixture imported above
@@ -196,4 +196,4 @@ def test_plivo_takes_no_slot_when_the_engine_cannot_be_chosen(monkeypatch, contr
     monkeypatch.setattr(elevenlabs_realtime, "realtime_provider", _broken)
     with pytest.raises(RuntimeError):
         asyncio.run(run)
-    assert commands_api._REALTIME_ACTIVE == {}
+    assert realtime_admission._REALTIME_ACTIVE == {}
