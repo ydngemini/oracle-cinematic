@@ -31,8 +31,10 @@ _TRANSCRIPT_NAMES = re.compile(r"\b(speech_text|transcript|speech|utterance)\b")
 # The request modules whose code these guards read: commands_api, the webhook
 # authentication moved out of it (external audit 35-02, slice 2), the AI
 # call-notes service, which handles what callers said (slice 3), and the Twilio
-# voice webhooks, whose speech turn receives the caller's words (slice 4).
-_MODULES = ("commands_api.py", "twilio_webhook_auth.py", "call_notes_service.py", "twilio_voice_routes.py")
+# voice webhooks, whose speech turn receives the caller's words (slice 4), and
+# the carrier call-outcome service, which logs call ids and statuses (slice 5).
+_MODULES = ("commands_api.py", "twilio_webhook_auth.py", "call_notes_service.py", "twilio_voice_routes.py",
+            "call_outcomes.py")
 
 
 @pytest.mark.parametrize("module", _MODULES)

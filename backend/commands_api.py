@@ -65,7 +65,9 @@ from crypto import decrypt_pii, derive_tenant_key, encrypt_pii
 import call_outcomes
 # The carrier call-outcome service (moved out in 35-02 slice 5). Re-exported so
 # callers that resolve these names through commands_api keep working, and so a
-# patch on commands_api still replaces what they call.
+# patch on commands_api still replaces what those external callers call. Calls
+# between the moved functions (accept -> apply_pending -> record_call_outcome)
+# resolve in call_outcomes: to replace one of those, patch call_outcomes.
 from call_outcomes import (
     accept_call_outcome,  # noqa: F401 - twilio_voice_routes and telephony_api call commands_api.accept_call_outcome
     apply_pending_call_outcomes,
