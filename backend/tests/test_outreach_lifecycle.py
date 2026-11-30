@@ -386,8 +386,10 @@ async def test_only_an_answered_call_reaches_the_lifecycle(monkeypatch):
     async def _session(*a, **k):
         return None
 
-    monkeypatch.setattr(ca, "_record_call_answered", _answered)
-    monkeypatch.setattr(ca, "_update_call_session_async", _session)
+    import call_outcomes  # the helpers record_call_outcome calls live there (35-02 slice 5)
+
+    monkeypatch.setattr(call_outcomes, "_record_call_answered", _answered)
+    monkeypatch.setattr(call_outcomes, "_update_call_session_async", _session)
     await ca.record_call_outcome("call-1", "answered")
     await ca.record_call_outcome("call-2", "no-answer")
     await ca.record_call_outcome("call-3", "completed", duration_seconds=0)
