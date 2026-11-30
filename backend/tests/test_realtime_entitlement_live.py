@@ -36,6 +36,7 @@ async def _scenario(monkeypatch):
 
     import ai_budget
     import commands_api
+    import realtime_admission
     from db import connection
 
     admitted_by_budget = []
@@ -58,14 +59,14 @@ async def _scenario(monkeypatch):
 
         await admin.execute("UPDATE subscriptions SET status='canceled' WHERE tenant_id=$1", T)
         refused = await commands_api._realtime_refusal(T)
-        assert refused is not None and refused.code == commands_api.REALTIME_NOT_ENTITLED_CODE
+        assert refused is not None and refused.code == realtime_admission.REALTIME_NOT_ENTITLED_CODE
 
         await admin.execute("UPDATE subscriptions SET status='active' WHERE tenant_id=$1", T)
         await admin.execute("SET session_replication_role = replica")   # the lifecycle trigger guards transitions
         await admin.execute("UPDATE tenants SET lifecycle_state='suspended' WHERE id=$1", T)
         await admin.execute("SET session_replication_role = origin")
         refused = await commands_api._realtime_refusal(T)
-        assert refused is not None and refused.code == commands_api.REALTIME_NOT_OPEN_CODE  # paid, but suspended
+        assert refused is not None and refused.code == realtime_admission.REALTIME_NOT_OPEN_CODE  # paid, but suspended
 
         # Unreadable status: refused, never a pass.
         import billing
@@ -75,7 +76,7 @@ async def _scenario(monkeypatch):
 
         monkeypatch.setattr(billing, "entitlement_refusal", broken)
         refused = await commands_api._realtime_refusal(T)
-        assert refused is not None and refused.code == commands_api.REALTIME_ENTITLEMENT_UNKNOWN_CODE
+        assert refused is not None and refused.code == realtime_admission.REALTIME_ENTITLEMENT_UNKNOWN_CODE
         assert admitted_by_budget == [T]          # the budget was asked only for the admitted call
     finally:
         await admin.execute("SET session_replication_role = replica")
