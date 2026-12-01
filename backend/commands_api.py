@@ -170,6 +170,7 @@ from tenancy import (
     require_role,
 )
 import billing
+from acs_switch import require_acs_enabled
 from billing import require_active_subscription
 
 if TYPE_CHECKING:
@@ -2938,7 +2939,7 @@ async def record_call_consent(
     return frame
 
 
-@router.post("/webhooks/acs", include_in_schema=False)
+@router.post("/webhooks/acs", include_in_schema=False, dependencies=[Depends(require_acs_enabled)])
 async def acs_webhook(request: Request):
     await _require_webhook_secret(request, "ORACLE_ACS_WEBHOOK_SECRET")
     body = await request.json()

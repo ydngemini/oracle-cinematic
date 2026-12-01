@@ -328,7 +328,10 @@ def validate_or_die() -> None:
             "production, and it acknowledges events before processing them (a crash loses them). "
             "Unset it, or set ORACLE_ACS_EXPERIMENTAL=1 to accept that (audit 34.7)."
         )
-    # ACS readiness check — log warnings for missing telephony config (non-fatal)
+    # ACS readiness check — log warnings for missing telephony config (non-fatal).
+    # Skipped while ACS is switched off (owner decision D-2026-12-01-01).
+    from acs_switch import acs_enabled
+
     _acs_missing = []
     if not os.environ.get("ACS_CONNECTION_STRING"):
         _acs_missing.append("ACS_CONNECTION_STRING")
@@ -336,7 +339,9 @@ def validate_or_die() -> None:
         _acs_missing.append("ACS_FROM_NUMBER")
     if not os.environ.get("ORACLE_PUBLIC_BASE_URL"):
         _acs_missing.append("ORACLE_PUBLIC_BASE_URL")
-    if _acs_missing:
+    if not acs_enabled():
+        pass
+    elif _acs_missing:
         log.warning(
             "ACS phone calls are NOT operational — missing: %s",
             ", ".join(_acs_missing),

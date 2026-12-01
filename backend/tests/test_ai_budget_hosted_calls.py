@@ -938,6 +938,8 @@ def _bridge_recorder(opened):
 
 def _acs_media(monkeypatch, state, opened):
     import acs_call_handler
+
+    monkeypatch.setenv("ORACLE_ACS_ENABLED", "1")  # ACS is off by default (D-2026-12-01-01)
     import commands_api
     import qwen_omni_realtime
 
