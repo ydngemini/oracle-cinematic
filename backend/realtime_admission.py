@@ -8,10 +8,12 @@ T09.10), reading a call's brokerage from its provider state (_state_tenant),
 the refusal logs, and moving a refused call to its refusal line
 (_say_refused_and_end), with their constants.
 
-The media WebSockets that use these stay in commands_api, which re-exports the
-seven functions they call. A WebSocket resolves each one through commands_api
-when it runs, so `monkeypatch.setattr(commands_api, "_realtime_refusal", ...)`
-keeps replacing what the bridges call. Calls inside this module (for example
+The media WebSockets that use these moved to acs_media_routes and
+carrier_media_routes (35-02 slice 9), which import them from here; commands_api
+no longer re-exports them. A WebSocket resolves each one through its own module
+when it runs, so a test patches that module (for example
+`monkeypatch.setattr(carrier_media_routes, "_realtime_refusal", ...)`), or this
+one for a direct call. Calls inside this module (for example
 _acquire_realtime_slot -> _realtime_call_cap) and its state resolve here: a
 test that rebinds _REALTIME_ACTIVE or _REALTIME_ADMISSION_SECONDS, or replaces
 _realtime_call_cap for the slot functions, must patch this module. Those names

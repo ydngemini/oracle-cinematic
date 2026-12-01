@@ -1,7 +1,7 @@
 """A paid realtime phone model opens only for a brokerage that is entitled and
 open (external audit 21.4, P0), against real PostgreSQL.
 
-The realtime admission (commands_api._realtime_refusal) read only the AI
+The realtime admission (realtime_admission._realtime_refusal) read only the AI
 budget, which says nothing about the subscription or the brokerage's
 lifecycle: a cancelled or suspended brokerage whose phone routes were left
 active still got a billable ElevenLabs / Qwen session on every inbound call.
@@ -35,7 +35,6 @@ async def _scenario(monkeypatch):
     import asyncpg
 
     import ai_budget
-    import commands_api
     import realtime_admission
     from db import connection
 
@@ -55,17 +54,17 @@ async def _scenario(monkeypatch):
         await admin.execute("INSERT INTO subscriptions (tenant_id, stripe_customer_id, stripe_subscription_id, status) "
                             "VALUES ($1,$2,$3,'active')", T, f"cus_{s}", f"sub_{s}")
 
-        assert await commands_api._realtime_refusal(T) is None                     # paying and open: admitted
+        assert await realtime_admission._realtime_refusal(T) is None                     # paying and open: admitted
 
         await admin.execute("UPDATE subscriptions SET status='canceled' WHERE tenant_id=$1", T)
-        refused = await commands_api._realtime_refusal(T)
+        refused = await realtime_admission._realtime_refusal(T)
         assert refused is not None and refused.code == realtime_admission.REALTIME_NOT_ENTITLED_CODE
 
         await admin.execute("UPDATE subscriptions SET status='active' WHERE tenant_id=$1", T)
         await admin.execute("SET session_replication_role = replica")   # the lifecycle trigger guards transitions
         await admin.execute("UPDATE tenants SET lifecycle_state='suspended' WHERE id=$1", T)
         await admin.execute("SET session_replication_role = origin")
-        refused = await commands_api._realtime_refusal(T)
+        refused = await realtime_admission._realtime_refusal(T)
         assert refused is not None and refused.code == realtime_admission.REALTIME_NOT_OPEN_CODE  # paid, but suspended
 
         # Unreadable status: refused, never a pass.
@@ -75,7 +74,7 @@ async def _scenario(monkeypatch):
             raise RuntimeError("billing status unavailable")
 
         monkeypatch.setattr(billing, "entitlement_refusal", broken)
-        refused = await commands_api._realtime_refusal(T)
+        refused = await realtime_admission._realtime_refusal(T)
         assert refused is not None and refused.code == realtime_admission.REALTIME_ENTITLEMENT_UNKNOWN_CODE
         assert admitted_by_budget == [T]          # the budget was asked only for the admitted call
     finally:

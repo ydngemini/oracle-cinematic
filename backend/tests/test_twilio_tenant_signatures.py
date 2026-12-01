@@ -38,9 +38,11 @@ from starlette.datastructures import FormData
 from twilio.request_validator import RequestValidator
 
 import ai_chat_agent
+import carrier_media_routes
 import command_providers
 import commands_api as ca
 import qwen_omni_realtime
+import realtime_admission
 import twilio_call_handler as tch
 import twilio_webhook_auth
 import twilio_voice_routes
@@ -451,7 +453,7 @@ def bridge(monkeypatch):
         return None
 
     monkeypatch.setattr(qwen_omni_realtime, "TwilioQwenRealtimeBridge", _Bridge)
-    monkeypatch.setattr(ca, "_realtime_refusal", admitted)
+    monkeypatch.setattr(carrier_media_routes, "_realtime_refusal", admitted)
     return opened
 
 
@@ -593,7 +595,7 @@ def test_a_hand_off_with_no_matching_credential_makes_no_rest_call(world, rest, 
 
 def test_the_refusal_line_moves_a_brokerage_call_with_its_own_credential(world, rest):
     _bound(SID_A, TENANT_A, ACCOUNT_A)
-    asyncio.run(ca._say_refused_and_end("twilio", SID_A))
+    asyncio.run(realtime_admission._say_refused_and_end("twilio", SID_A))
     assert [b["credential"] for b in rest] == [(ACCOUNT_A, TOKEN["a"], "", "")]
     assert rest[0]["updates"] == [(SID_A, {"url": f"{BASE}/api/commands/webhooks/twilio/refused",
                                            "method": "POST"})]
@@ -603,7 +605,7 @@ def test_a_refusal_with_no_matching_credential_makes_no_rest_call(world, rest, c
     _bound(SID_A, TENANT_A, ACCOUNT_A)
     world.stored[TENANT_A] = {"account_sid": ACCOUNT_B, "auth_token": TOKEN["b"]}
     caplog.set_level(logging.WARNING)
-    asyncio.run(ca._say_refused_and_end("twilio", SID_A))        # never raises: the stream's goodbye ends it
+    asyncio.run(realtime_admission._say_refused_and_end("twilio", SID_A))        # never raises: the stream's goodbye ends it
     assert rest == [] and "transfer_credentials_unavailable" in caplog.text
 
 
@@ -614,7 +616,7 @@ def test_the_plivo_refusal_is_unchanged(world, monkeypatch):
         moved.append((call_id, credentials))
 
     monkeypatch.setattr(voice_provider.PlivoVoiceProvider, "transfer_call", transfer)
-    asyncio.run(ca._say_refused_and_end("plivo", "uuid-1"))
+    asyncio.run(realtime_admission._say_refused_and_end("plivo", "uuid-1"))
     assert moved == [("uuid-1", None)]
 
 

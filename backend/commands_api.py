@@ -25,8 +25,6 @@ from fastapi import (
     HTTPException,
     Query,
     Request,
-    WebSocket,
-    WebSocketDisconnect,
     status,
 )
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -3016,23 +3014,6 @@ async def acs_webhook(request: Request):
     return {"accepted": True}
 
 
-# Realtime call admission (moved out in 35-02 slice 6). The media WebSockets
-# below call these through this module, so a patch on commands_api still
-# replaces what they call. The cap state and constants live in
-# realtime_admission and are not re-exported: patch that module for them.
-from realtime_admission import (
-    _acquire_realtime_slot,
-    _log_realtime_at_cap,
-    _log_realtime_refused,
-    _realtime_refusal,
-    _release_realtime_slot,
-    _say_refused_and_end,
-    _state_tenant,
-)
-
-
-
-
 @router.post("/webhooks/{provider_name}/refused", include_in_schema=False)
 async def voice_refused_markup(provider_name: str):
     """The refusal line, then a hang-up, for a call whose realtime bridge was
@@ -3051,90 +3032,13 @@ async def voice_refused_markup(provider_name: str):
                     media_type="application/xml")
 
 
-@router.websocket("/media/acs")
-async def acs_qwen_media(websocket: WebSocket):
-    """Authenticated bidirectional ACS PCM stream bridged to Qwen Omni.
+# The ACS realtime media WebSocket moved to acs_media_routes (35-02 slice 9).
+# Included here, where it was declared, so the socket keeps its path and its
+# order. Re-exported because tests call commands_api.acs_qwen_media.
+from acs_media_routes import acs_qwen_media  # noqa: E402,F401 - tests call commands_api.acs_qwen_media
+from acs_media_routes import router as acs_media_router  # noqa: E402
 
-    Admitted for the call's brokerage before the bridge opens (T18.07): a
-    call it cannot spend on hears the refusal line and ends."""
-    from qwen_omni_realtime import (
-        QwenCallLimitReached,
-        QwenOmniRealtimeBridge,
-        QwenRealtimeError,
-        verify_acs_websocket_jwt,
-    )
-
-    authorization = websocket.headers.get("authorization", "")
-    is_authentic = await _run_sync_in_executor(
-        verify_acs_websocket_jwt,
-        authorization,
-        timeout_seconds=5.0,
-    )
-    if not is_authentic:
-        await websocket.close(code=4403)
-        return
-
-    call_connection_id = websocket.headers.get("x-ms-call-connection-id", "").strip()
-    if not call_connection_id:
-        await websocket.close(code=4400)
-        return
-    from acs_call_handler import authorize_qwen_media_call, call_tenant, refuse_qwen_media
-
-    if not await authorize_qwen_media_call(call_connection_id):
-        await websocket.close(code=4403)
-        return
-
-    tenant_id = await call_tenant(call_connection_id)
-    refused = await _realtime_refusal(tenant_id)
-    at_cap = refused is None and not _acquire_realtime_slot(str(tenant_id))
-    if refused is not None or at_cap:
-        if at_cap:
-            _log_realtime_at_cap("acs", call_connection_id)
-        else:
-            _log_realtime_refused("acs", call_connection_id, refused)
-        try:
-            await refuse_qwen_media(call_connection_id)
-        except Exception as exc:  # noqa: BLE001 — the bridge stays closed either way
-            logger.warning("ACS refused call could not be ended (%s): cid=%s",
-                           type(exc).__name__, call_connection_id)
-        await websocket.close(code=1000)
-        return
-
-    try:
-        await _acs_qwen_media_bridge(websocket, call_connection_id, QwenOmniRealtimeBridge,
-                                     QwenCallLimitReached, QwenRealtimeError)
-    finally:
-        _release_realtime_slot(str(tenant_id))
-
-
-async def _acs_qwen_media_bridge(websocket: WebSocket, call_connection_id: str,
-                                 QwenOmniRealtimeBridge, QwenCallLimitReached,
-                                 QwenRealtimeError) -> None:
-    """The admitted ACS call's bridge; the caller holds its realtime slot."""
-    await websocket.accept()
-    bridge = QwenOmniRealtimeBridge(websocket, call_connection_id)
-    try:
-        await bridge.run()
-    except WebSocketDisconnect:
-        logger.info("ACS media socket disconnected: cid=%s", call_connection_id)
-    except QwenCallLimitReached:
-        logger.info("Qwen realtime turn limit reached: cid=%s", call_connection_id)
-        from acs_call_handler import end_qwen_call
-
-        await end_qwen_call(call_connection_id)
-    except QwenRealtimeError:
-        logger.exception("Qwen realtime bridge failed: cid=%s", call_connection_id)
-        from acs_call_handler import fallback_from_qwen_media
-
-        await fallback_from_qwen_media(call_connection_id)
-    except Exception:
-        logger.exception(
-            "Unexpected ACS/Qwen media bridge failure: cid=%s",
-            call_connection_id,
-        )
-        from acs_call_handler import fallback_from_qwen_media
-
-        await fallback_from_qwen_media(call_connection_id)
+router.include_router(acs_media_router)
 
 
 async def _handle_incoming_acs_call(incoming_call_context: str, from_number: str) -> None:
@@ -3852,244 +3756,17 @@ register_handler("command:execute", _execute_command_job)
 router.include_router(twilio_voice_router)
 
 
-@router.websocket("/media/twilio/{media_ref}")
-async def twilio_qwen_media(websocket: WebSocket, media_ref: str):
-    """Authenticate and bridge Twilio's 8 kHz mu-law stream to Qwen Omni.
+# The Twilio and Plivo realtime media WebSockets moved to carrier_media_routes
+# (35-02 slice 9). Included here, where they were declared, so the sockets keep
+# their paths and their order. Re-exported because tests call them as
+# commands_api.<name>.
+from carrier_media_routes import (  # noqa: E402
+    plivo_qwen_media,  # noqa: F401 - tests call commands_api.plivo_qwen_media
+    twilio_qwen_media,  # noqa: F401 - tests call commands_api.twilio_qwen_media
+)
+from carrier_media_routes import router as carrier_media_router  # noqa: E402
 
-    The path carries the call's opaque reference (create_twilio_media_stream_url;
-    Twilio forbids a query string in <Stream url>). Before accept: reference →
-    the call's state → the tokens of the account that carries it → the
-    signature over this exact URL (23.2). An unknown or expired reference, or
-    a bad signature, is 4403. There is no bare /media/twilio route any more:
-    the realtime flag was off everywhere, so no call in flight needs it."""
-    from qwen_omni_realtime import (
-        QwenCallLimitReached,
-        QwenRealtimeError,
-        TwilioQwenRealtimeBridge,
-    )
-    from twilio_call_handler import (
-        TwilioCallStateUnavailable,
-        authenticate_twilio_media_handshake,
-        authorize_twilio_media,
-        credentials_for_call,
-        load_twilio_call_state,
-        mark_twilio_streaming,
-    )
-
-    signature = websocket.headers.get("x-twilio-signature", "")
-    try:
-        bound_call_sid = await asyncio.wait_for(
-            authenticate_twilio_media_handshake(media_ref, signature), timeout=5.0)
-    except Exception as exc:  # noqa: BLE001 - unknown is refused, never accepted
-        logger.warning("Twilio media handshake could not be checked (%s)", type(exc).__name__)
-        bound_call_sid = None
-    if not bound_call_sid:
-        await websocket.close(code=4403)
-        return
-
-    await websocket.accept()
-    start_event: Optional[dict[str, Any]] = None
-    try:
-        for _ in range(2):
-            raw_message = await asyncio.wait_for(
-                websocket.receive_text(),
-                timeout=5.0,
-            )
-            if len(raw_message) > 64 * 1024:
-                await websocket.close(code=4400)
-                return
-            event = json.loads(raw_message)
-            if isinstance(event, dict) and event.get("event") == "start":
-                start_event = event
-                break
-    except WebSocketDisconnect:
-        return
-    except (asyncio.TimeoutError, TypeError, ValueError):
-        await websocket.close(code=4400)
-        return
-
-    if start_event is None:
-        await websocket.close(code=4400)
-        return
-    start = start_event.get("start")
-    if not isinstance(start, dict):
-        await websocket.close(code=4400)
-        return
-    call_sid = str(start.get("callSid") or "")
-    account_sid = str(start.get("accountSid") or "")
-    parameters = start.get("customParameters")
-    bridge_token = (
-        str(parameters.get("bridge_token") or "")
-        if isinstance(parameters, dict)
-        else ""
-    )
-    # The start frame must be for the call the handshake was resolved to: a
-    # crossed reference (another call's start frame) is refused.
-    if call_sid != bound_call_sid or not await authorize_twilio_media(call_sid, account_sid, bridge_token):
-        await websocket.close(code=4403)
-        return
-
-    # Admitted for the call's brokerage before the model opens (T18.07).
-    tenant_id = await _state_tenant(load_twilio_call_state, call_sid)
-    refused = await _realtime_refusal(tenant_id)
-    if refused is not None:
-        _log_realtime_refused("twilio", call_sid, refused)
-        await _say_refused_and_end("twilio", call_sid)
-        await websocket.close(code=1000)
-        return
-    if not _acquire_realtime_slot(str(tenant_id)):
-        _log_realtime_at_cap("twilio", call_sid)
-        await _say_refused_and_end("twilio", call_sid)
-        await websocket.close(code=1000)
-        return
-
-    try:
-        try:
-            bridge = TwilioQwenRealtimeBridge(
-                websocket,
-                call_sid,
-                start_event,
-            )
-        except QwenRealtimeError:
-            await websocket.close(code=4400)
-            return
-        await mark_twilio_streaming(call_sid)
-        try:
-            await bridge.run()
-        except WebSocketDisconnect:
-            logger.info("Twilio media socket disconnected: sid=%s", call_sid)
-        except QwenCallLimitReached:
-            logger.info("Qwen realtime turn limit reached: sid=%s", call_sid)
-            try:
-                # Hung up with the whole credential of the account carrying
-                # the call, never the platform's for a brokerage's (23.3).
-                hangup_credentials = await credentials_for_call(call_sid)
-            except TwilioCallStateUnavailable:
-                # Logged (transfer_credentials_unavailable); the socket
-                # closes and the stream markup's own goodbye ends the call.
-                hangup_credentials = None
-            if hangup_credentials is not None:
-                await abort_twilio_call(call_sid, credentials=hangup_credentials)
-        except QwenRealtimeError:
-            logger.exception("Twilio/Qwen realtime bridge failed: sid=%s", call_sid)
-            await websocket.close(code=1011)
-        except Exception:
-            logger.exception("Unexpected Twilio/Qwen bridge failure: sid=%s", call_sid)
-            await websocket.close(code=1011)
-    finally:
-        _release_realtime_slot(str(tenant_id))
-
-
-@router.websocket("/media/plivo")
-async def plivo_qwen_media(websocket: WebSocket):
-    """Authenticate and bridge Plivo's 8 kHz mu-law stream to Qwen Omni.
-
-    Plivo's PlivoXML <Stream> element carries only a bare WSS URL (no nested
-    parameters, unlike Twilio's <Stream><Parameter>), so the bridge_token
-    voice_provider.PlivoVoiceProvider.speak_and_stream_markup mints travels
-    as a query parameter on the URL itself instead of inside the start
-    frame. The socket must be accepted before the start frame (carrying
-    Plivo's call id) can be read, so full validation completes just after
-    accept rather than before it — the token is still call-id-bound and
-    single-use-short-lived, so a stolen token cannot be replayed against a
-    different call.
-    """
-    from qwen_omni_realtime import (
-        PlivoQwenRealtimeBridge,
-        QwenCallLimitReached,
-        QwenRealtimeError,
-    )
-    from plivo_call_handler import authorize_plivo_media, load_plivo_call_state, mark_plivo_streaming
-
-    bridge_token = websocket.query_params.get("bridge_token", "")
-    if not bridge_token:
-        await websocket.close(code=4403)
-        return
-
-    await websocket.accept()
-    start_event: Optional[dict[str, Any]] = None
-    try:
-        for _ in range(2):
-            raw_message = await asyncio.wait_for(
-                websocket.receive_text(),
-                timeout=5.0,
-            )
-            if len(raw_message) > 64 * 1024:
-                await websocket.close(code=4400)
-                return
-            event = json.loads(raw_message)
-            if isinstance(event, dict) and event.get("event") == "start":
-                start_event = event
-                break
-    except WebSocketDisconnect:
-        return
-    except (asyncio.TimeoutError, TypeError, ValueError):
-        await websocket.close(code=4400)
-        return
-
-    if start_event is None:
-        await websocket.close(code=4400)
-        return
-    start = start_event.get("start")
-    if not isinstance(start, dict):
-        await websocket.close(code=4400)
-        return
-    call_uuid = str(start.get("callId") or "")
-    if not await authorize_plivo_media(call_uuid, bridge_token):
-        await websocket.close(code=4403)
-        return
-
-    # Admitted for the call's brokerage before either model opens (T18.07).
-    tenant_id = await _state_tenant(load_plivo_call_state, call_uuid)
-    refused = await _realtime_refusal(tenant_id)
-    if refused is not None:
-        _log_realtime_refused("plivo", call_uuid, refused)
-        await _say_refused_and_end("plivo", call_uuid)
-        await websocket.close(code=1000)
-        return
-    from elevenlabs_realtime import (
-        ElevenLabsCallLimitReached,
-        ElevenLabsRealtimeError,
-        PlivoElevenLabsBridge,
-        realtime_provider,
-    )
-
-    use_elevenlabs = realtime_provider() == "elevenlabs"
-    # Taken last, immediately before the try/finally that releases it: nothing
-    # between acquire and release can raise outside that block.
-    if not _acquire_realtime_slot(str(tenant_id)):
-        _log_realtime_at_cap("plivo", call_uuid)
-        await _say_refused_and_end("plivo", call_uuid)
-        await websocket.close(code=1000)
-        return
-    try:
-        try:
-            bridge = (PlivoElevenLabsBridge(websocket, call_uuid, start_event) if use_elevenlabs
-                      else PlivoQwenRealtimeBridge(websocket, call_uuid, start_event))
-        except (QwenRealtimeError, ElevenLabsRealtimeError):
-            await websocket.close(code=4400)
-            return
-        await mark_plivo_streaming(call_uuid)
-        try:
-            await bridge.run()
-        except WebSocketDisconnect:
-            logger.info("Plivo media socket disconnected: uuid=%s", call_uuid)
-        except (QwenCallLimitReached, ElevenLabsCallLimitReached) as exc:
-            # A spoken opt-out (L09-05) is a limit subclass: same hang-up.
-            logger.info("Realtime call ended (%s): uuid=%s",
-                        "callee opted out" if "opt" in type(exc).__name__.lower() else "turn limit", call_uuid)
-            from voice_provider import get_voice_provider
-
-            await get_voice_provider("plivo").abort_call(call_uuid)
-        except (QwenRealtimeError, ElevenLabsRealtimeError):
-            logger.exception("Plivo realtime bridge failed (%s): uuid=%s",
-                             "elevenlabs" if use_elevenlabs else "qwen", call_uuid)
-            await websocket.close(code=1011)
-        except Exception:
-            logger.exception("Unexpected Plivo/Qwen bridge failure: uuid=%s", call_uuid)
-            await websocket.close(code=1011)
-    finally:
-        _release_realtime_slot(str(tenant_id))
+router.include_router(carrier_media_router)
 
 
 # The custom telephony provider webhook moved to custom_call_routes (35-02

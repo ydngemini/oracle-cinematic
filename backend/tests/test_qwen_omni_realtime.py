@@ -8,6 +8,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import WebSocketDisconnect
 
 import acs_call_handler
+import acs_media_routes
 import commands_api
 import qwen_omni_realtime
 from qwen_omni_realtime import (
@@ -190,7 +191,7 @@ def _admit_by_ai_budget(monkeypatch):
     async def admitted(_tenant_id):
         return None
 
-    monkeypatch.setattr(commands_api, "_realtime_refusal", admitted)
+    monkeypatch.setattr(acs_media_routes, "_realtime_refusal", admitted)
 
 
 def test_media_endpoint_accepts_signed_jwt_for_live_call(monkeypatch):
