@@ -8,6 +8,7 @@ import pytest
 from starlette.datastructures import FormData
 from twilio.request_validator import RequestValidator
 
+import carrier_media_routes
 import commands_api
 import twilio_voice_routes
 import command_providers
@@ -380,7 +381,7 @@ def test_twilio_media_endpoint_binds_start_frame_to_live_call(monkeypatch):
         # itself is tested in tests/test_ai_budget_hosted_calls.py).
         return None
 
-    monkeypatch.setattr(commands_api, "_realtime_refusal", admitted)
+    monkeypatch.setattr(carrier_media_routes, "_realtime_refusal", admitted)
 
     asyncio.run(commands_api.twilio_qwen_media(websocket, MEDIA_REF))
 

@@ -2284,7 +2284,7 @@ HOSTED_CALL_SITES = {
     # Tenant-billed, admitted but NOT metered (a stated limit,
     # ai_budget.NOT_COUNTED): a brokerage's live phone conversation streamed
     # through a real-time model session. The media route admits the call
-    # before the bridge opens (commands_api._realtime_refusal); there is no
+    # before the bridge opens (realtime_admission._realtime_refusal); there is no
     # per-call hold and no usage read.
     "qwen_omni_realtime.py::run":
         "tenant-billed, admitted, not metered (stated limit): Qwen Omni realtime phone "

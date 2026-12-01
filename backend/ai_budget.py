@@ -89,7 +89,7 @@ NOT_COUNTED = (
     # A stated gap, not an exclusion (T18.07): the realtime bridges
     # (qwen_omni_realtime, elevenlabs_realtime) are hosted models a brokerage's
     # calls run on. A call is admitted before its bridge opens
-    # (commands_api._realtime_refusal), but the bridges report no per-call
+    # (realtime_admission._realtime_refusal), but the bridges report no per-call
     # usage here, so nothing holds or meters the conversation itself.
     "live phone conversations on a real-time voice model: its provider bills them (the Qwen "
     "realtime model in tokens). A call is not connected to it while your AI is paused, this "
