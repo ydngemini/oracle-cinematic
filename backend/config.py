@@ -340,7 +340,7 @@ def validate_or_die() -> None:
     if not os.environ.get("ORACLE_PUBLIC_BASE_URL"):
         _acs_missing.append("ORACLE_PUBLIC_BASE_URL")
     if not acs_enabled():
-        pass
+        pass  # ACS is off: no readiness to report
     elif _acs_missing:
         log.warning(
             "ACS phone calls are NOT operational — missing: %s",

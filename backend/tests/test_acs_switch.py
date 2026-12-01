@@ -5,6 +5,10 @@ header or verifies a token. Nothing is deleted: on, both behave as before."""
 from __future__ import annotations
 
 import asyncio
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -100,3 +104,25 @@ def test_the_media_socket_checks_its_token_when_switched_on(monkeypatch):
     socket = _Socket()
     asyncio.run(acs_media_routes.acs_qwen_media(socket))
     assert asked == [""] and socket.closed_code == 4403
+
+
+def _boot_check(**settings) -> subprocess.CompletedProcess:
+    environment = {k: v for k, v in os.environ.items()
+                   if not k.startswith(("ORACLE_", "ACS_"))}
+    environment.update({"PYTHONPATH": str(Path(__file__).resolve().parents[1]), "ORACLE_SKIP_DOTENV": "1",
+                        "ORACLE_ENV": "dev"}, **settings)
+    return subprocess.run([sys.executable, "-c", "import config; config.validate_or_die()"],
+                          cwd=Path(__file__).resolve().parents[1], env=environment,
+                          capture_output=True, text=True, check=False)
+
+
+def test_startup_reports_no_acs_readiness_while_off():
+    result = _boot_check()
+    assert result.returncode == 0, result.stderr
+    assert "ACS phone calls" not in result.stderr
+
+
+def test_startup_still_reports_missing_acs_config_when_switched_on():
+    result = _boot_check(ORACLE_ACS_ENABLED="1")
+    assert result.returncode == 0, result.stderr
+    assert "ACS phone calls are NOT operational" in result.stderr
