@@ -143,6 +143,7 @@ class _FakeAcsWebSocket:
 
 
 def test_media_endpoint_rejects_legacy_query_token(monkeypatch):
+    monkeypatch.setenv("ORACLE_ACS_ENABLED", "1")  # ACS is off by default (D-2026-12-01-01)
     websocket = _FakeAcsWebSocket(
         call_connection_id="call-123",
         query_token="legacy-shared-secret",
@@ -160,6 +161,7 @@ def test_media_endpoint_rejects_legacy_query_token(monkeypatch):
 
 
 def test_media_endpoint_requires_live_call_binding(monkeypatch):
+    monkeypatch.setenv("ORACLE_ACS_ENABLED", "1")  # ACS is off by default (D-2026-12-01-01)
     websocket = _FakeAcsWebSocket(
         authorization="Bearer signed-acs-token",
         call_connection_id="unknown-call",
@@ -195,6 +197,7 @@ def _admit_by_ai_budget(monkeypatch):
 
 
 def test_media_endpoint_accepts_signed_jwt_for_live_call(monkeypatch):
+    monkeypatch.setenv("ORACLE_ACS_ENABLED", "1")  # ACS is off by default (D-2026-12-01-01)
     websocket = _FakeAcsWebSocket(
         authorization="Bearer signed-acs-token",
         call_connection_id="active-call",

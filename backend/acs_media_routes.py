@@ -23,6 +23,8 @@ import logging
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from acs_switch import DISABLED_CLOSE_CODE, acs_enabled
+
 from realtime_admission import (
     _acquire_realtime_slot,
     _log_realtime_at_cap,
@@ -49,7 +51,13 @@ async def acs_qwen_media(websocket: WebSocket):
     """Authenticated bidirectional ACS PCM stream bridged to Qwen Omni.
 
     Admitted for the call's brokerage before the bridge opens (T18.07): a
-    call it cannot spend on hears the refusal line and ends."""
+    call it cannot spend on hears the refusal line and ends.
+
+    Off unless ORACLE_ACS_ENABLED (owner decision D-2026-12-01-01, acs_switch):
+    closed 4404 before a header is read or a token verified."""
+    if not acs_enabled():
+        await websocket.close(code=DISABLED_CLOSE_CODE)
+        return
     from qwen_omni_realtime import (
         QwenCallLimitReached,
         QwenOmniRealtimeBridge,

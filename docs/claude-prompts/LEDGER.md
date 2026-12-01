@@ -2456,6 +2456,29 @@ next_task: "None while no Qwen engine is enabled; when one is, a live session wh
 updated: 2026-11-22
 ```
 
+#### L09-21 ACS is switched off: its webhook answers 404 and its media socket closes 4404 unless ORACLE_ACS_ENABLED (owner decision D-2026-12-01-01)
+```yaml
+id: L09-21
+status: tests_pass
+env: local
+evidence_shas: [2b30e7a]   # base (main after PR #198); the change is in the commit that adds this row
+files: [backend/acs_switch.py, backend/commands_api.py, backend/acs_media_routes.py, backend/config.py, backend/tests/test_acs_switch.py, backend/tests/test_qwen_omni_realtime.py, backend/tests/test_ai_budget_hosted_calls.py, .env.example]
+tests_run:
+  - {cmd: "grep the backend (venv excluded) for ACS entry points", result: "Two reachable routes: POST /api/commands/webhooks/acs (EventGrid: incoming call, call events) and the WebSocket /api/commands/media/acs. acs_call_handler is imported only from those two paths. Outbound ACS calls and ACS email were already removed (command_providers, config's ORACLE_EMAIL_PROVIDER note)."}
+  - {cmd: "change: backend/acs_switch.py (acs_enabled: ORACLE_ACS_ENABLED truthy; require_acs_enabled: 404 NOT_OFFERED); the webhook route gains dependencies=[Depends(require_acs_enabled)]; acs_qwen_media closes 4404 first; config's ACS readiness log is skipped while off; .env.example documents the variable", result: "Off by default. Nothing deleted: acs_call_handler, the routes and their tests stay."}
+  - {cmd: "pytest tests/test_acs_switch.py plus the 16 test files that name an ACS entry point", result: "541 passed. The ACS socket tests in test_qwen_omni_realtime and test_ai_budget_hosted_calls now set ORACLE_ACS_ENABLED=1 (they test ACS behaviour when on)."}
+  - {cmd: "mutants in test_acs_switch.py's scope, each applied, run and reverted", result: "M1: the webhook without the dependency -> 1 failed. M2: the socket without its first check -> 1 failed. M3: an empty ORACLE_ACS_ENABLED counts as on -> 4 failed. Review r1: M4: config logs ACS readiness while off -> 1 failed (new startup test, a validate_or_die subprocess with ORACLE_ENV=dev)."}
+  - {cmd: "full backend suite (tests + compliance_engine/tests); ruff check .; bandit with the baseline", result: "8103 passed, 184 skipped, 0 failed; ruff: All checks passed; bandit: exit 0"}
+authz_checked: "Narrows access only: two unauthenticated provider endpoints become unreachable by default. With the switch on, the webhook still checks ORACLE_ACS_WEBHOOK_SECRET and the socket still verifies the ACS JWT and the live-call binding (test_acs_switch covers both)."
+blockers:
+  - "Not deployed (C4.4): there is no staging host until the owner's server exists (D-2026-12-01-01)."
+  - "The startup guard for ORACLE_ACS_WEBHOOK_SECRET in production (audit 34.7) is unchanged and still applies when the secret is set, even with the switch off."
+audit_refs: []
+decision_refs: [D-2026-12-01-01]
+next_task: "None. If the owner turns ACS back on, set ORACLE_ACS_ENABLED=1 together with the 34.7 acknowledgement."
+updated: 2026-12-01
+```
+
 ### L10
 Communications and calendars.
 
@@ -6638,6 +6661,7 @@ Decisions are binding ([CONTRACT C2.4](CONTRACT.md#c2-scope-and-owner-decisions)
 | D-2026-10-12-01 | 2026-10-12 | **MLS is out of scope.** There is no MLS connection, and approval or cost is not available. Do not build, advertise or present MLS/IDX/RESO search, ingestion or display as a feature. | Owner, in session 2026-10-12; shared notes 2026-10-11 | 02, 04, 06, 11, 12, 13, 14, 16, 18, 19, 20 | Gate the existing MLS code off (L11-01). **No deletion of MLS data or migrations without owner approval.** | Owner changes the decision and lawful access is secured |
 | D-2026-10-12-03 | 2026-10-12 | **AI call notes support both modes, chosen per agent:** `review` (default) saves the note proposed for the agent to approve, edit or discard (the AI ignores it until approved); `direct` saves it approved. | Owner, in session 2026-10-12 ("both") | 09, 17 | `client_notes.review_state` (0130), `call_note_settings.py`, approve route, Personal AI toggle | Owner request |
 | D-2026-10-13-01 | 2026-10-13 | **Agents see their own clients, the brokerage pool and what is shared with them.** A client with no assignee is the brokerage pool, visible to every agent; an agent-created client is NOT auto-assigned; a share is per record and grants view or edit, chosen per share. | Owner, in session 2026-10-13 (three answers) | 03, 04, 17 | `0131_agent_record_scope.sql` (restrictive policies, `record_shares`, `assignee_user_id`), `record_access.py`, `ClientAccess.jsx`; contacts the same way in `0134_agent_contact_scope.sql` (L03-04) | Team leads (T03.02) or a different default for imports |
+| D-2026-12-01-01 | 2026-12-01 | **DigitalOcean and ACS are out of scope.** Neoh will not be hosted on DigitalOcean; the owner will run it on their own PC/server (expected about two weeks later). Azure Communication Services is not a telephony path. Gate ACS off, as MLS; delete nothing. | Owner, in the 2026-12-01 Claude session ("We are skipping digitalocean and acs those are out"; ACS: "Gate it off"; target: "I will be getting a pc/server in a couple of weeks that will run locally on that") | 09, 10, 19 | `backend/acs_switch.py`: ACS webhook 404 and ACS media socket 4404 unless `ORACLE_ACS_ENABLED` (L09-21). An expired DigitalOcean token is no longer an owner blocker. The DO CI jobs are left in place: 'build release → staging' still runs on every push to main (repository variable STAGING_ENABLED=true) and fails at doctl auth, and 'promote → production' runs only on manual dispatch. Setting STAGING_ENABLED=false would make the staging job skip; that is the owner's call. | The owner's server is ready (deploy target and staging) or ACS is wanted again |
 | D-2026-10-12-02 | 2026-10-12 | Pricing is a hypothesis, not decided. Code: one Stripe price at quantity 1 (`backend/billing.py:44`, `:266`), no seats. Idea: ~$1,999/month per 20-agent brokerage, ~$1,499 pilot. | Shared notes 2026-10-11 | 18 | No price change without owner approval | Owner sets pricing |
 | D-2026-11-16-01 | 2026-11-16 | **Suspending an agent silences their business line.** Inbound calls and texts to a suspended (or departed) agent's number are not answered; reinstating them restores it. A STOP to that number is still recorded. | Owner, in the 2026-11-16 Claude session ("3. Yes") | 03, 09, 10, 17 | `inbound_voice.resolve_inbound_route` and `messaging_data.resolve_messaging_route_by_number` require `users.is_active` for the route's agent (L17-37) | If suspended agents' clients need an answering message instead of silence |
 | D-2026-11-05-01 | 2026-11-05 | **Seat terms: 20 agents plus the owner; suspending an agent frees their seat.** A second owner takes a seat. Price stays undecided (D-2026-10-12-02). | Owner, in the 2026-11-05 Claude session (approved again 2026-11-08 with the PR #33 merge) | 18 | 0161 counts every active non-platform-admin user, owner included, so the plan is `tenants.seat_limit = 21`; suspension already frees a seat (trigger checks only rows that gain one) | The plan contract changes |
