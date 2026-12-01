@@ -639,6 +639,7 @@ class _JsonRequest:
 
 def _custom_call(monkeypatch, *, tenant, reply):
     import commands_api
+    import custom_call_routes
 
     async def secret(*_a, **_k):
         return "ok"
@@ -647,8 +648,8 @@ def _custom_call(monkeypatch, *, tenant, reply):
         assert call_id == "call-1"
         return tenant
 
-    monkeypatch.setattr(commands_api, "_require_webhook_secret", secret)
-    monkeypatch.setattr(commands_api, "_call_session_tenant", call_tenant)
+    monkeypatch.setattr(custom_call_routes, "_require_webhook_secret", secret)
+    monkeypatch.setattr(custom_call_routes, "_call_session_tenant", call_tenant)
     asked = []
 
     async def generate(caller_id, _speech, *, tenant_id):
