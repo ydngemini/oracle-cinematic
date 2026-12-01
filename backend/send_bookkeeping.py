@@ -12,7 +12,11 @@ Monkeypatching: tenant_tx below is a forwarder that looks commands_api.tenant_tx
 up when called, so the many tests that replace commands_api.tenant_tx around
 _execute_command_job or _record_send_bookkeeping keep reaching this code with
 their fake connection, exactly as before the move. A test may also replace
-send_bookkeeping.tenant_tx directly. Logs go to the "oracle.commands" logger,
+send_bookkeeping.tenant_tx directly. Only tenant_tx is forwarded: every other
+name _record_send_bookkeeping reads (sealed_text, _event_start, the _SEND_*
+maps, the logger) resolves in this module, so a test that replaces one of
+them must patch send_bookkeeping; a patch of it on commands_api would not
+reach this code. Logs go to the "oracle.commands" logger,
 as they did from commands_api.
 """
 
