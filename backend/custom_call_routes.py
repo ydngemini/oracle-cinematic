@@ -14,7 +14,10 @@ them for this route must patch custom_call_routes. _call_session_tenant is not
 re-exported, so a stale patch of it on commands_api raises AttributeError.
 _require_webhook_secret stays on commands_api for the ACS webhook, so a patch
 of it there no longer reaches this route (the route then refuses the request,
-which a test sees). The one commands_api name the route needs,
+which a test sees). tenant_tx is also still on commands_api, and a
+stale patch of it there would not raise: _call_session_tenant would read
+the real database, swallow the failure and answer CALL_NOT_ATTRIBUTED, so
+patch custom_call_routes.tenant_tx instead. The one commands_api name the route needs,
 _update_call_session, is reached through the forwarder below, which looks it
 up on commands_api when called: a patch of commands_api._update_call_session
 still replaces what the route calls.
