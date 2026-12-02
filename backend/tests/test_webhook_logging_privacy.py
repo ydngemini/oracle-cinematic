@@ -37,7 +37,7 @@ _MODULES = ("commands_api.py", "twilio_webhook_auth.py", "call_notes_service.py"
             "call_outcomes.py", "realtime_admission.py",
             "custom_call_routes.py", "send_bookkeeping.py", "acs_media_routes.py",
             "carrier_media_routes.py", "provider_credential_routes.py",
-            "command_job_executor.py", "command_refusals.py")
+            "command_job_executor.py", "command_refusals.py", "call_event_routes.py")
 
 
 @pytest.mark.parametrize("module", _MODULES)
