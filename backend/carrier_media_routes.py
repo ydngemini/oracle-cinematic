@@ -11,8 +11,8 @@ Monkeypatching: the sockets resolve the realtime admission functions
 abort_twilio_call through THIS module's globals, so a test that replaces one of
 them for a socket must patch carrier_media_routes. commands_api no longer
 re-exports the admission functions, so a stale patch of them there raises
-AttributeError. abort_twilio_call is still imported by commands_api for
-_execute_command_job, so a stale patch of commands_api.abort_twilio_call does
+AttributeError. abort_twilio_call is still imported by commands_api, as the
+target of command_job_executor's forwarder (slice 11), so a stale patch of commands_api.abort_twilio_call does
 not raise, but it no longer reaches the Twilio socket: patch it here.
 """
 

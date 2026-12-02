@@ -36,7 +36,8 @@ _TRANSCRIPT_NAMES = re.compile(r"\b(speech_text|transcript|speech|utterance)\b")
 _MODULES = ("commands_api.py", "twilio_webhook_auth.py", "call_notes_service.py", "twilio_voice_routes.py",
             "call_outcomes.py", "realtime_admission.py",
             "custom_call_routes.py", "send_bookkeeping.py", "acs_media_routes.py",
-            "carrier_media_routes.py", "provider_credential_routes.py")
+            "carrier_media_routes.py", "provider_credential_routes.py",
+            "command_job_executor.py", "command_refusals.py")
 
 
 @pytest.mark.parametrize("module", _MODULES)

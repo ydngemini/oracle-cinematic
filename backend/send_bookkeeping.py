@@ -6,7 +6,8 @@ maps and the calendar start parser it uses (_SEND_INTERACTION_TYPE,
 _SEND_ACTIVITY_SUMMARY, _event_start).
 
 commands_api re-exports all four names, so commands_api.X is send_bookkeeping.X
-and _execute_command_job (which stays in commands_api) calls the same function.
+and _execute_command_job (command_job_executor since slice 11) calls the same
+function, through a forwarder to commands_api._record_send_bookkeeping.
 
 Monkeypatching: tenant_tx below is a forwarder that looks commands_api.tenant_tx
 up when called, so the many tests that replace commands_api.tenant_tx around

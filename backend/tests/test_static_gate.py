@@ -24,7 +24,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 
 
 def test_the_command_worker_uses_the_module_level_identity_loader():
-    table = symtable.symtable((BACKEND / "commands_api.py").read_text(), "commands_api.py", "exec")
+    # The executor moved to command_job_executor in 35-02 slice 11.
+    table = symtable.symtable((BACKEND / "command_job_executor.py").read_text(), "command_job_executor.py", "exec")
     worker = next(t for t in table.get_children() if t.get_name() == "_execute_command_job")
     assert not worker.lookup("load_agent_identity").is_local(), \
         "a local import shadows the module-level name for the whole function"
