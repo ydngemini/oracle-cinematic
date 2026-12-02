@@ -6614,8 +6614,8 @@ blockers:
   - "And for twilio_voice_routes: a test that replaces _spoken, _twilio_call_brokerage, the signature check or tenant_tx for these routes must patch twilio_voice_routes. tenant_tx is still a commands_api name, so a stale patch of it there does not raise (MB6 showed the current tests would fail, not pass silently). The accept_call_outcome forwarder keeps a call-time import of commands_api from the new module; moving accept_call_outcome itself (shared with the Plivo callback) is a later slice. The media WebSocket routes (twilio_qwen_media, plivo_qwen_media) stay in commands_api. The live Twilio files (test_twilio_prebound_correlation_live, test_twilio_call_outcome_live) and the live call-notes files need ORACLE_LIVE_DB_ADMIN_DSN and were not run here."
 audit_refs: ['35-02']
 decision_refs: []
-next_task: "35-02 commands_api.py slices done: commands_api keeps the command lifecycle itself (parse, stage, list, edit, release, approve, reject, withdraw) and its checks, the intended end state. Next under 35-02: confirm the remaining large-module targets against the audit text, which is not in docs/ (session notes name ai_chat_agent.py, reconstruction_providers.py and ai_tools_read.py, unverified), then slice them the same way."
-updated: 2026-12-01
+next_task: "35-02 commands_api.py slices done: commands_api keeps the command lifecycle (parse, stage, list, edit, release, approve, reject, withdraw) and its checks, plus the shared services the moved modules forward to: the provider-credential and Google token loaders, _handle_incoming_acs_call and _update_call_session, tenant_tx and require_feature. Next under 35-02: confirm the remaining large-module targets against the audit text, which is not in docs/ (session notes name ai_chat_agent.py, reconstruction_providers.py and ai_tools_read.py, unverified), then slice them the same way."
+updated: 2026-12-02
 ```
 
 ### L20
