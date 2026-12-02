@@ -267,9 +267,9 @@ def test_both_engines_say_they_cannot_book():
 def test_the_plivo_call_is_placed_with_the_draft_briefing():
     import inspect
 
-    import commands_api
+    import command_job_executor  # the command executor (35-02 slice 11)
 
-    source = inspect.getsource(commands_api)
+    source = inspect.getsource(command_job_executor)
     assert "briefing=briefing_from_draft(draft, on_behalf_of=on_behalf_of)" in source
     assert 'briefing=str(draft.get("reason")' not in source
 

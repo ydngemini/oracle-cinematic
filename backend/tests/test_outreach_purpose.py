@@ -23,9 +23,9 @@ GATES = {"guard_outreach", "enforce_outreach"}
 # (file, enclosing function, gate, purpose expression). Where the content is
 # not classified anywhere, the rule is: strict (MARKETING).
 EXPECTED = [
-    ("commands_api.py", "_execute_command_job", "guard_outreach", "Purpose.MARKETING"),  # approved email
-    ("commands_api.py", "_execute_command_job", "guard_outreach", "sms_purpose"),  # approved text: declared
-    ("commands_api.py", "_execute_command_job", "guard_outreach", "Purpose.MARKETING"),  # approved AI call
+    ("command_job_executor.py", "_execute_command_job", "guard_outreach", "Purpose.MARKETING"),  # approved email
+    ("command_job_executor.py", "_execute_command_job", "guard_outreach", "sms_purpose"),  # approved text: declared
+    ("command_job_executor.py", "_execute_command_job", "guard_outreach", "Purpose.MARKETING"),  # approved AI call
     ("crm.py", "send_message", "enforce_outreach", "Purpose.MARKETING"),
     ("email_outbox.py", "deliver", "guard_outreach", "outreach_compliance.Purpose.MARKETING"),
     ("missions/policy.py", "evaluate_action", "guard_outreach", "Purpose.MARKETING"),
@@ -35,9 +35,11 @@ EXPECTED = [
     ("telephony_api.py", "prepare_agent_call", "guard_outreach", "Purpose.MARKETING"),
     ("telephony_api.py", "twilio_agent_outbound", "guard_outreach", "Purpose.MARKETING"),
 ]
-EXPECTED_COUNT = 12  # the 11 above (commands_api three times) + the forwarder below
+EXPECTED_COUNT = 13  # the 11 above (the command executor three times) + the two forwarders below
 # enforce_outreach forwards its caller's kwargs (purpose included) unchanged.
-FORWARDERS = {("outreach_compliance.py", "enforce_outreach")}
+# command_job_executor.guard_outreach forwards to commands_api.guard_outreach
+# when called (35-02 slice 11), with its caller's kwargs unchanged.
+FORWARDERS = {("outreach_compliance.py", "enforce_outreach"), ("command_job_executor.py", "guard_outreach")}
 
 
 def _production_files():

@@ -65,8 +65,8 @@ def test_an_ordinary_error_still_retries(monkeypatch):
 def test_the_refused_text_is_a_configuration_error():
     import inspect
 
-    import commands_api
+    import command_job_executor  # the command executor (35-02 slice 11)
 
-    src = inspect.getsource(commands_api)
+    src = inspect.getsource(command_job_executor)
     at = src.index('"Text message blocked: " + describe_blockers(')
     assert "raise ProviderConfigurationError(" in src[at - 120:at]

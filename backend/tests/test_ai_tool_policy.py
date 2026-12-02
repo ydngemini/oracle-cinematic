@@ -379,7 +379,8 @@ def test_every_outreach_branch_gates_before_it_reaches_a_provider():
     one. A branch that reached a provider before the gate, or that ignored
     ``decision.allowed``, would send on an approved-but-unlawful contact.
     """
-    tree = ast.parse((BACKEND / "commands_api.py").read_text())
+    # The executor moved to command_job_executor in 35-02 slice 11.
+    tree = ast.parse((BACKEND / "command_job_executor.py").read_text())
     executor = next(
         node for node in ast.walk(tree)
         if isinstance(node, ast.AsyncFunctionDef) and node.name == "_execute_command_job"
@@ -393,7 +394,7 @@ def test_every_outreach_branch_gates_before_it_reaches_a_provider():
     for send_line in send_lines:
         preceding = [line for line in guard_lines if line < send_line]
         assert preceding, (
-            f"a provider send at line {send_line} of commands_api.py is not "
+            f"a provider send at line {send_line} of command_job_executor.py is not "
             f"preceded by guard_outreach in the same function"
         )
 

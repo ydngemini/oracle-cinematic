@@ -338,9 +338,9 @@ def test_the_approved_call_carries_its_approved_fields_as_the_briefing():
     """The approved command's reason, request, property and opening (34.3)."""
     import inspect
 
-    import commands_api
+    import command_job_executor  # the command executor (35-02 slice 11)
 
-    src = inspect.getsource(commands_api)
+    src = inspect.getsource(command_job_executor)
     at = src.index("await initialize_outbound_plivo_call_state(")
     assert "briefing=briefing_from_draft(draft, on_behalf_of=on_behalf_of)" in src[at:at + 500]
 

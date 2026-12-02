@@ -61,14 +61,16 @@ def test_the_outbound_plivo_urls_resolve_to_mounted_routes():
 
 def test_commands_api_imports_the_paths_instead_of_retyping_them():
     """The defect was two hand-typed strings that disagreed. The URL now comes
-    from the module that owns the route."""
-    src = (BACKEND / "commands_api.py").read_text(encoding="utf-8")
+    from the module that owns the route. (The command executor that builds it
+    moved from commands_api to command_job_executor in 35-02 slice 11.)"""
+    src = (BACKEND / "command_job_executor.py").read_text(encoding="utf-8")
     assert "PLIVO_OUTBOUND_ANSWER_PATH" in src and "PLIVO_OUTBOUND_STATUS_PATH" in src
     code = "\n".join(l for l in src.splitlines() if not l.lstrip().startswith("#"))
     assert '/webhooks/plivo"' not in code and "/webhooks/plivo/status\"" not in code
 
 
-@pytest.mark.parametrize("module", ["commands_api.py", "telephony_api.py", "twilio_voice_routes.py"])
+@pytest.mark.parametrize("module", ["commands_api.py", "command_job_executor.py", "telephony_api.py",
+                                    "twilio_voice_routes.py"])
 def test_every_literal_callback_url_resolves(module):
     """The general form: any `f"{base}/api/…"` URL a module builds for a
     provider must name a mounted route. Catches the next re-typed path, not
