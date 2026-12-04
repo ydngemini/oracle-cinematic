@@ -14,25 +14,27 @@
 
 ## Hardware target
 
-**Current preferred direction (2026-12-04): one powerful mini PC plus a separate external GPU dock.** Do not build a second GPU server or rack. The complete Amazon sourcing and compatibility audit is in [amazon-parts-list.md](amazon-parts-list.md).
+**Current preferred direction: one powerful mini PC plus a separate external GPU dock.** Do not build a second GPU server or rack. Detailed sourcing is in [amazon-parts-list.md](amazon-parts-list.md).
 
-| Component | Current candidate | Status / caveat |
-|---|---|---|
-| Host | MINISFORUM M1 Pro, Core Ultra 9 285H, 64GB DDR5, 1TB SSD | Amazon offer snapshot $1,479; native OCuLink PCIe 4.0 x4 and 2.5GbE |
-| External GPU dock | MINISFORUM DEG2 | Amazon offer snapshot $247; OCuLink/USB4 V2 dock; GPU clearance must be confirmed |
-| GPU | ASUS Dual RTX 5060 Ti 16GB GDDR7 | Amazon offer snapshot $839.99; confirm dock clearance and exact power connector |
-| Dock PSU | CORSAIR RM850e 850W ATX 3.1 | Amazon offer snapshot $109.99; separate PSU powers the dock/GPU |
-| Network | Host's onboard 2.5GbE | Ethernet is for LAN/WAN connectivity, not the external GPU link |
-| GPU link | OCuLink PCIe 4.0 x4 | Preferred host-to-dock connection; not hot-swappable; power down before connecting/disconnecting |
-| Backup / UPS | To be selected | Not included in the current $2,675.98 pre-tax observed subtotal |
+| Component | Current selection | Observed Amazon price |
+|---|---|---:|
+| Host | MINISFORUM M1 Pro, Core Ultra 9 285H, 64GB DDR5, 1TB SSD, OCuLink | $1,479.00 |
+| External GPU dock | MINISFORUM DEG2, OCuLink PCIe 4.0 x4, PCIe x16 physical slot | $247.00 |
+| GPU | ASUS Dual RTX 5060 Ti 16GB GDDR7, 229 × 120 × 50 mm, 2.5-slot, one 8-pin power | $839.99 |
+| Dock PSU | Corsair RM850e 850W ATX 3.1 | $109.99 |
+| UPS | CyberPower CP1000PFCLCD, 1000VA/600W pure sine wave | $180.99 |
+| Backup | Seagate 2TB portable USB HDD | $129.99 |
+| **Observed total** | Before tax | **$2,986.96** |
 
-**Observed core hardware subtotal: $2,675.98 before tax**, leaving $324.02 against the $3,000 cap before UPS, backup drive, cables/accessories, tax and shipping. This is an Amazon offer snapshot, not a guaranteed cart total. No items are confirmed purchased.
+The observed Amazon offer total is $2,986.96 before tax, leaving $13.04 against the $3,000 ceiling. It is not a tax-inclusive cart quote. The GPU listing showed a later delivery estimate than the other components. Reconfirm all offers and delivery in the live cart.
 
-The mini PC's OCuLink port uses one of its two M.2 slots according to the listing; verify the factory SSD slot and remaining expansion before ordering. The GPU sits in the external dock and connects to the host over OCuLink x4, not full internal PCIe x16 bandwidth. Confirm exact dock GPU dimensions and PSU connector compatibility before purchase.
+**Compatibility gate:** ASUS specifies one 8-pin GPU power connector and recommends a 550W system PSU. The selected 850W Corsair supply is retained for upgrade headroom. MINISFORUM confirms the DEG2 includes an OCuLink cable and has a physical PCIe x16 slot, but the public specifications retrieved do not give maximum GPU length/height/thickness. The ASUS card is 229 × 120 × 50 mm; exact fit in the DEG2 is not yet verified. Do not order until the dock manual or manufacturer confirms clearance.
 
-The local host runs Neoh's API, frontend, PostgreSQL, agent/session management, scheduling, queues and webhook processing. ElevenLabs and Plivo remain external integrations. Qwen is not part of the current architecture. The GPU is reserved for future local workloads; it is not required for the current external-API voice path.
+The 1000VA/600W UPS should be treated as protection for the mini PC and network equipment / orderly shutdown, not guaranteed battery backup for the eGPU at full load. Measure actual draw and runtime; keep the GPU dock off UPS battery-backed outlets if the combined load exceeds the UPS rating. The host's OCuLink connection is not hot-swappable: shut down before connecting or disconnecting. Ethernet is for network connectivity, not the GPU link.
 
-The prior EPYC 4U rack-server design is retained as historical research only and is no longer the preferred build. The $3,000 ceiling remains hard. Do not merge, deploy, purchase, or alter production secrets/variables as part of this hardware documentation work.
+The M1 Pro specification identifies two M.2 2280 slots, while the Amazon listing says OCuLink uses one M.2 PCIe 4.0 slot. Verify exact factory SSD placement and OCuLink adapter arrangement before adding storage. The host runs Neoh's API, frontend, PostgreSQL, agents/sessions, scheduling, queues and webhook processing. ElevenLabs and Plivo remain external integrations. Qwen is not part of the current architecture. The GPU is reserved for future local workloads and is not required for the current external-API voice path.
+
+The prior EPYC 4U rack-server design is historical research only. No parts are confirmed purchased. Do not merge, deploy, or alter production secrets/variables as part of this documentation work.
 
 ## Existing local development path
 
