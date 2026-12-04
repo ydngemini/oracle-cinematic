@@ -100,3 +100,35 @@ The H12SSL-i motherboard alone is currently indexed at about $1,214.43, far abov
 6. After assembly, validate BIOS/firmware, OCuLink link stability, GPU driver, temperatures, sustained load, host restarts and backup/restore.
 
 **Purchase status:** no items purchased. This revision supersedes the prior 4U parts table as the active preferred direction, but it is not approval to purchase or a claim that compatibility testing has been completed.
+
+
+## Follow-up compatibility and protection audit (2026-12-04)
+
+### Confirmed manufacturer specifications
+
+- ASUS official specifications for DUAL-RTX5060TI-O16G: 229 × 120 × 50 mm, 2.5-slot, one 8-pin PCIe power connector, 16GB GDDR7, and 550W recommended system PSU. The selected Corsair 850W supply therefore has substantial headroom; it is retained for future GPU upgrades, not because this GPU requires 850W. [ASUS specifications](https://www.asus.com/us/motherboards-components/graphics-cards/dual/dual-rtx5060ti-o16g/techspec/)
+- MINISFORUM DEG2 has a PCIe x16 physical slot, OCuLink PCIe 4.0 x4 interface, ATX 24-pin plus 8-pin power inputs, and includes an OCuLink cable in the package. Its external dimensions are 258.9 × 174.17 × 42.75 mm. [DEG2 official specifications](https://store.minisforum.com/en-os/products/minisforum-deg2-oculink-egpu-dock)
+- The DEG2 public specifications retrieved do not state maximum GPU card length, height, or thickness. The ASUS card dimensions are known, but physical clearance is **not yet proven**. Confirm 229 × 120 × 50 mm / 2.5-slot card clearance in the current DEG2 manual or with MINISFORUM before purchase. Do not infer clearance from the dock's outer dimensions.
+- MINISFORUM M1 Pro official specifications identify the Core Ultra 9 285H, DDR5 support up to 128GB, two M.2 2280 slots in the current product specification, 2.5GbE and native OCuLink. The Amazon product listing says OCuLink occupies one M.2 2280 PCIe 4.0 slot. Confirm the exact SKU's factory SSD and OCuLink adapter arrangement so the 1TB SSD remains installed and remaining storage expansion is understood. [M1 Pro official specifications](https://store.minisforum.com/products/minisforum-m1-pro-285h-mini-pc)
+
+### Updated Amazon offer snapshot and full budget
+
+All offers below were refreshed from Amazon listings, with ZIP 19963 set for offer checks:
+
+| Component | Amazon item | Price | Amazon offer state |
+|---|---|---:|---|
+| Mini PC | [MINISFORUM M1 Pro, Core Ultra 9 285H, 64GB/1TB, ASIN B0HK6QTTKH](https://www.amazon.com/dp/B0HK6QTTKH) | $1,479.00 | In stock; 9 left; sold by MINISFORUM US, shipped by Amazon |
+| eGPU dock | [MINISFORUM DEG2, ASIN B0GDY4HZBH](https://www.amazon.com/dp/B0GDY4HZBH) | $247.00 | In stock; sold by MINISFORUM US, shipped by Amazon |
+| GPU | [ASUS Dual RTX 5060 Ti 16GB, ASIN B0F7WB6LSH](https://www.amazon.com/dp/B0F7WB6LSH) | $839.99 | In stock; sold and shipped by Amazon.com; delivery shown Jan 18–19, 2027 |
+| Dock PSU | [Corsair RM850e 850W, ASIN B0DPR86ZC8](https://www.amazon.com/dp/B0DPR86ZC8) | $109.99 | In stock; sold and shipped by Amazon.com |
+| UPS | [CyberPower CP1000PFCLCD, 1000VA/600W pure sine wave, ASIN B00429N192](https://www.amazon.com/dp/B00429N192) | $180.99 | In stock; sold and shipped by Amazon.com |
+| Backup drive | [Seagate 2TB Portable HDD, ASIN B07CRG94G3](https://www.amazon.com/dp/B07CRG94G3) | $129.99 | In stock; sold and shipped by Amazon.com |
+| **Observed total** | | **$2,986.96** | Before tax; delivery estimates and offers can change |
+
+The observed subtotal leaves **$13.04** below the $3,000 ceiling before tax. This is a very tight budget and should not be represented as tax-inclusive. The GPU's Amazon delivery estimate is later than the other parts and should be reconfirmed in cart. The UPS is rated 600W; treat it as protection for the mini PC and network gear / orderly shutdown, not guaranteed battery backup for the eGPU at full load. Do not connect the GPU dock to UPS battery outlets unless measured total load and runtime are within the UPS rating.
+
+### Operating details
+
+Use the included OCuLink cable between the M1 Pro and DEG2. OCuLink is not hot-swappable: fully shut down the host and dock before connecting or disconnecting it. Ethernet remains the network connection. The host link is PCIe 4.0 x4, while the dock provides a physical PCIe x16 slot; expect bandwidth below an internal desktop x16 connection and benchmark actual Neoh workloads after assembly.
+
+**Purchase gate:** Pricing and GPU power connector are confirmed, but DEG2 maximum GPU clearance and practical UPS load/runtime remain unresolved. Do not order until GPU fit is confirmed and the user accepts that $2,986.96 excludes tax and leaves almost no contingency.
