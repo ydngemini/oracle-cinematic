@@ -1,63 +1,63 @@
 # Neoh local-server deployment direction
 
-**Decision recorded 2026-12-03:** Neoh's intended hosting and primary application runtime is owner-operated local server hardware, not DigitalOcean App Platform. This document records the target direction; it does not claim that the production server is assembled, secured, reachable, or serving customers.
+**Decision recorded 2026-12-03:** Neoh's intended primary runtime is owner-operated local 4U server hardware, not DigitalOcean App Platform. This is a target direction, not proof that a production server is assembled, secured, reachable, or serving customers.
 
 ## Architecture
 
-- Run the Neoh API, frontend, and PostgreSQL using the repository's Docker Compose stack.
-- Keep application data and backups on storage controlled by the owner. Keep database ports private; do not expose PostgreSQL directly to the public internet.
-- Run local model inference on the server's NVIDIA GPU where the selected model/runtime supports it. The current Compose configuration also supports a host-local llama.cpp-compatible endpoint at `http://host.docker.internal:8090`; validate the model server, GPU passthrough, and API compatibility on the actual host.
-- Use a firewall, TLS-terminating reverse proxy, secrets management, monitoring, tested backup/restore, and a documented remote-access method before any public or customer-facing launch.
-- External voice, SMS, mapping, identity, and other APIs remain provider integrations where configured. "Local server" does not mean those third-party services are automatically replaced.
+- Run Neoh's API, frontend, PostgreSQL, agent/session management, scheduling, queues, and webhook processing on the local server. The existing Docker Compose stack is a development starting point, not a hardened production deployment.
+- Current external voice/telephony direction: ElevenLabs for voice services and Plivo for telephony, subject to final configuration and integration verification.
+- Qwen is not part of the current architecture. Do not list it as a required inference dependency.
+- Keep application data and backups under owner control. Keep database ports private; never expose PostgreSQL directly to the public internet.
+- Retain the NVIDIA GPU in the hardware plan as reserved capacity for future local workloads. It is not required for the current external-API voice path.
+- Before public/customer launch, require firewall, TLS reverse proxy, secrets management, monitoring, tested backup/restore, and documented remote access.
+- External voice, SMS, mapping, identity, and other APIs remain provider integrations where configured.
 
-## Hardware target from planning conversations
+## Hardware target
 
-The following is a planning target, not an inventory or purchase confirmation:
+The complete Amazon-linked bill of materials, budget allocations, and compatibility gates are in [amazon-parts-list.md](amazon-parts-list.md).
 
-| Component | Latest direction | Confidence / note |
+| Component | Current target | Important caveat |
 |---|---|---|
-| CPU | AMD Ryzen 9 7900 class | Earlier parts list; confirm final CPU SKU |
-| GPU | NVIDIA GeForce RTX 4090, PNY considered | Later Nov. 23 direction; confirm exact card and power/cooling requirements |
-| Memory | 64 GB DDR5 | Earlier baseline; assess capacity against concurrent agents and model workloads |
-| Networking | 10 GbE / SFP | Later direction; exact NIC, switch, optics, and cabling remain to be selected |
-| Storage | 2 TB TLC NVMe system/workspace plus 4 TB external backup target | Earlier baseline; define separate durable backup policy |
-| Power | 850 W PSU appeared in earlier baseline; UPS retained | Recalculate PSU for the final RTX 4090 build; do not assume 850 W is sufficient |
-| Chassis / cooling | Montech AIR 903 MAX and AMD Wraith Prism appeared in earlier list | Recheck GPU dimensions, thermal load, and CPU cooling before purchase |
-| Board | MSI PRO B650-P WiFi appeared in earlier list | Verify slot layout, 10 GbE/SFP support via add-in card, and compatibility |
+| Chassis | Sliger CX4200a 4U | Amazon availability unconfirmed; verify E-ATX, PSU, cooler and GPU fit |
+| Motherboard | Gigabyte MZ32-AR0 Rev. 3.x | Gigabyte marks it End of Support |
+| CPU | AMD EPYC 7282, 16C/32T, SP3 | Verify exact board revision and BIOS |
+| Memory | 128 GB DDR4 ECC RDIMM, 8 × 16 GB | Verify module SKUs against QVL |
+| GPU | NVIDIA RTX A4000 16 GB | Retained for future local workloads |
+| Storage | 2 TB M.2 NVMe | Board M.2 operates at PCIe Gen3 x4 |
+| Networking | Separate 10GbE SFP+ PCIe NIC | Onboard LAN is 1GbE; verify NIC/switch/cabling |
+| Power | Target 1000 W 80+ Gold PSU; 1500 VA / 1000 W UPS | Final sizing requires measured peak load |
+| Backup | 4 TB external USB drive plus isolated/off-site copy | Successful restore test required |
+| Cooling | Socket SP3 cooler and PWM chassis fans | Verify height, thermal rating and airflow |
 
-The November 17 list is historical baseline. The November 23 GPU/networking direction is newer. Neither record proves that parts have been purchased or assembled. Do not silently treat the earlier 850 W PSU or stock cooler as validated for the final GPU configuration.
+**Budget ceiling: $3,000.** BOM figures are planning allocations, not verified live Amazon prices. No parts are confirmed purchased.
 
 ## Existing local development path
 
-The repository already contains a local Compose stack:
+    cp .env.example .env   # only if .env does not already exist
+    # Edit .env and set required local database passwords/secrets.
+    ./scripts/dev-start.sh
+    docker compose ps
+    docker compose logs -f
 
-```bash
-cp .env.example .env   # only if .env does not already exist
-# Edit .env and set the required local database passwords/secrets.
-./scripts/dev-start.sh
-docker compose ps
-docker compose logs -f
-```
+Development endpoints are frontend http://localhost:5173, backend http://localhost:8000, and API docs http://localhost:8000/docs. These are not secure public production endpoints.
 
-The documented development endpoints are frontend `http://localhost:5173`, backend `http://localhost:8000`, and API docs `http://localhost:8000/docs`. These are development endpoints, not a secure public production configuration.
-
-Before running the startup script, inspect its effects. In particular, **do not** use `./scripts/dev-start.sh --reset` on a database containing data you need: it removes Compose volumes. Do not publish the database port beyond loopback.
+Inspect startup-script effects first. Do not use ./scripts/dev-start.sh --reset on a database containing data you need because it removes Compose volumes. Do not publish the database port beyond loopback.
 
 ## Production-readiness gates
 
-Do not mark local production as live until each item has evidence from the actual server:
+Do not mark local production live until evidence exists for:
 
-1. Hardware inventory, firmware updates, GPU driver/runtime, thermal and sustained-load checks.
-2. Reproducible clean deployment from a pinned Git commit; health checks and restart recovery.
-3. Production-grade secrets, non-demo tenant/auth configuration, and removal of development defaults.
+1. Hardware inventory, firmware, GPU driver/runtime if needed, thermal and sustained-load checks.
+2. Reproducible deployment from a pinned Git commit, health checks, and restart recovery.
+3. Production-grade secrets, tenant/auth configuration, and removal of development defaults.
 4. Firewall and reverse-proxy/TLS configuration; no public database or admin ports.
-5. Persistent media/database volumes with encrypted off-host backups and a successful restore drill.
+5. Persistent data with encrypted off-host backups and a successful restore drill.
 6. Monitoring, log retention, alerting, capacity limits, UPS shutdown behavior, and recovery runbook.
-7. Security review and end-to-end tests for voice/SMS webhooks and all external integrations.
-8. Owner acceptance after a controlled staging test.
+7. Security review and end-to-end tests for ElevenLabs/Plivo integrations and webhooks.
+8. Owner acceptance after controlled staging tests.
 
-Until those gates pass, describe the local Compose environment as development or staging only. The existing DigitalOcean deployment files and runbook are retained as historical/provider-specific material; they are not the chosen deployment target under this decision.
+Until those gates pass, describe the Compose environment as development or staging only. DigitalOcean deployment files/runbooks remain historical and are not the selected target.
 
 ## Git workflow
 
-Keep this change on a review branch. Do not merge it, trigger a deployment, or change production secrets/variables as part of this documentation update. The branch is `docs/local-server-deployment`.
+Keep changes on the review branch docs/local-server-deployment. Do not merge, deploy, or change production secrets/variables as part of this documentation update.
