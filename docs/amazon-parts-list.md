@@ -132,3 +132,7 @@ The observed subtotal leaves **$13.04** below the $3,000 ceiling before tax. Thi
 Use the included OCuLink cable between the M1 Pro and DEG2. OCuLink is not hot-swappable: fully shut down the host and dock before connecting or disconnecting it. Ethernet remains the network connection. The host link is PCIe 4.0 x4, while the dock provides a physical PCIe x16 slot; expect bandwidth below an internal desktop x16 connection and benchmark actual Neoh workloads after assembly.
 
 **Purchase gate:** The GPU fit is supported by MINISFORUM's official open-frame compatibility guidance, and the ASUS power connector is confirmed. The remaining operational check is UPS load/runtime: the 600W UPS should protect the mini PC/network gear for orderly shutdown, not be assumed to support the eGPU at full load. The $2,986.96 observed total excludes tax and leaves almost no contingency.
+
+### Review-room note (joke)
+
+ChatGPT is still giving this parts list the side-eye. Double-check the selections, compatibility, and final checkout total before buying. Bitch ass motherfucker.
