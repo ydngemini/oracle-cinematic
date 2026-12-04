@@ -8,13 +8,13 @@
 
 | # | Component | Target / candidate | Amazon link | Sourcing status |
 |---:|---|---|---|---|
-| 1 | 4U chassis | Rosewill RSV-R4000U | [Amazon search](https://www.amazon.com/s?k=Rosewill+RSV-R4000U+4U+server+case) | Amazon price tracker reported $161.49 on Dec 1, 2026; verify current Amazon seller and delivery. |
-| 2 | Motherboard | Supermicro H12SSL-i (ATX, SP3) | [Amazon search](https://www.amazon.com/s?k=Supermicro+H12SSL-i+MBD-H12SSL-i) | No live Amazon offer verified. Candidate technically supports EPYC 7002/7003 and 8-channel ECC RDIMM; exact Amazon stock/price unknown. |
+| 1 | 4U chassis | Rosewill RSV-R4000U | [Amazon search](https://www.amazon.com/s?k=Rosewill+RSV-R4000U+4U+server+case) | Amazon price tracker reported $161.49 on Dec 1, 2026; verify current Amazon seller and delivery. Rosewill specs: 270 mm max GPU length; 117 mm cooler height with GPU holder / 152 mm without. |
+| 2 | Motherboard | Supermicro H12SSL-i (ATX, SP3) | [Amazon search](https://www.amazon.com/s?k=Supermicro+H12SSL-i+MBD-H12SSL-i) | Amazon price tracker reported $1,214.43 on Nov 3, 2026; tracker labels availability unknown. Candidate technically supports EPYC 7002/7003 and 8-channel ECC RDIMM; exact Amazon stock remains unconfirmed. |
 | 3 | CPU | AMD EPYC 7282, 16C/32T, SP3, 120W | [Amazon search](https://www.amazon.com/s?k=AMD+EPYC+7282+SP3+processor) | No live Amazon offer verified. Confirm used/new condition and H12SSL-i BIOS support before purchase. |
 | 4 | RAM | 128 GB, 8 × 16 GB DDR4-3200 ECC Registered RDIMM | [Amazon search](https://www.amazon.com/s?k=16GB+DDR4+3200+ECC+Registered+RDIMM+server+memory) | No live Amazon offer verified. Must be 8 matching RDIMMs; validate exact SKU against Supermicro tested memory list. |
 | 5 | GPU | NVIDIA RTX A4000 16 GB, single slot, 140W, approx. 241 mm long | [Amazon search](https://www.amazon.com/s?k=NVIDIA+RTX+A4000+16GB+workstation+GPU) | No live Amazon offer verified. NVIDIA specs indicate 241 mm length and 112 mm height; fits Rosewill's 270 mm length envelope, subject to exact card dimensions. |
-| 6 | CPU cooler | Noctua NH-U9 TR4-SP3, 125 mm tall | [Amazon search](https://www.amazon.com/s?k=Noctua+NH-U9+TR4-SP3) | No live Amazon offer verified; Noctua marks this model discontinued. It is SP3-compatible but 125 mm tall. |
-| 7 | PSU | Quality 1000W 80+ Gold ATX PSU | [Amazon search](https://www.amazon.com/s?k=Seasonic+Corsair+1000W+80%2B+Gold+ATX+power+supply) | No exact Amazon offer verified. Verify PSU depth, connectors and GPU power cable. |
+| 6 | CPU cooler | Noctua NH-U9 TR4-SP3, 125 mm tall | [Amazon search](https://www.amazon.com/s?k=Noctua+NH-U9+TR4-SP3) | Noctua marks this model discontinued. Amazon offer not confirmed. It is SP3-compatible but 125 mm tall; Rosewill case requires removing the GPU holder to clear this cooler. |
+| 7 | PSU | Quality 1000W 80+ Gold ATX PSU | [Amazon search](https://www.amazon.com/s?k=Seasonic+Corsair+1000W+80%2B+Gold+ATX+power+supply) | Amazon price tracker showed $187.72 in stock on Amazon in a recent index check; verify live offer, seller, PSU depth, connectors and GPU power cable. |
 | 8 | Primary SSD | Samsung 990 PRO 2TB NVMe M.2 2280 | [Amazon product page](https://www.amazon.com/dp/B0BHJJ9Y77) | Amazon product page indexed; 2TB variant shown. Price and delivery to destination must be confirmed at checkout. |
 | 9 | Network card | ConnectX-4 Lx 10GbE SFP+ PCIe | [Amazon search](https://www.amazon.com/s?k=Mellanox+ConnectX-4+Lx+10GbE+SFP%2B+PCIe+NIC) | No live Amazon offer verified. Confirm genuine card, bracket, Linux driver and switch/DAC compatibility. |
 | 10 | UPS | CyberPower CP1500PFCLCD, 1500VA/1000W | [Amazon search](https://www.amazon.com/s?k=CyberPower+CP1500PFCLCD) | Price tracker reported $239.95 at Amazon on Dec 3, 2026; verify live checkout and seller. |
@@ -37,11 +37,16 @@
 
 ## Price evidence and $3,000 budget
 
-Recent indexed price evidence:
-- Rosewill RSV-R4000U: $161.49 at Amazon, price tracker checked Dec 1, 2026.
-- CyberPower CP1500PFCLCD: $239.95 at Amazon, price tracker checked Dec 3, 2026.
-- Samsung 990 PRO 2TB and WD Elements 5TB: Amazon product pages indexed, but the returned page excerpts did not expose a reliable current price.
-- No reliable Amazon price was established for the motherboard, CPU, ECC memory, GPU, cooler, PSU, NIC, SFP+ cable or accessories.
+Recent indexed Amazon price evidence (not a guaranteed live cart quote):
+- Rosewill RSV-R4000U: $161.49, price tracker checked Dec 1, 2026.
+- Supermicro H12SSL-i: $1,214.43, last seen at Amazon Nov 3, 2026; availability marked unknown.
+- Seasonic FOCUS GX-1000: $187.72, price tracker reports in stock at Amazon in a recent check; verify exact model/seller at checkout.
+- CyberPower CP1500PFCLCD: $239.95, price tracker checked Dec 3, 2026.
+- ARCTIC P12 5-pack: $23.99 at Amazon, checked Dec 3, 2026; this is the 3-pin non-PWM version, so verify header/control needs before buying.
+- Samsung 990 PRO 2TB and WD Elements 5TB: Amazon product pages indexed, but the returned page excerpts did not expose reliable current prices.
+- No reliable Amazon price/stock was established for EPYC CPU, ECC RDIMMs, RTX A4000, compatible SP3 cooler, 10GbE NIC or DAC.
+
+The H12SSL-i motherboard alone is currently indexed at about $1,214.43, far above the former $500 allocation. With the chassis, PSU, UPS and fan price evidence above, the known tracked components already total about $1,827.58 before CPU, memory, GPU, cooler, storage, NIC, backup and cables. This makes the previous $3,000 estimate highly doubtful. The $3,000 build is not validated.
 
 **Therefore a complete live Amazon cart total cannot yet be honestly calculated.** The former $3,000 line-item budget was a planning allocation, not a verified quote. Do not purchase against it. Motherboard, ECC RDIMM and used workstation GPU prices may materially change the total. The $3,000 cap remains a hard constraint; if compatible parts exceed it, redesign the platform rather than silently substituting incompatible components.
 
