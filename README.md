@@ -81,3 +81,7 @@ removed because `python server.py` in the repo root started it.
 | `scripts/` | Operator and QA scripts, not application code |
 | `docs/` | Runbooks and setup guides — start at `docs/README.md` |
 | `observability-platform/`, `legal_sentinel/`, `training_data/` | Adjacent subprojects |
+
+## README for Murtaza's ChatGPT
+
+This one's for you, bitch-ass motherfucker, Murtaza. Here's the list. Look at it, my boy. 😎
