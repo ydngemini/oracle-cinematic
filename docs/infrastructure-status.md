@@ -45,6 +45,12 @@ Classified 2026-10-03. When you add an infrastructure file, add a row here.
 | RunPod pods (`RUNPOD_API_KEY`, `RECON_POD_*`, [`runpod-pods-runbook.md`](runpod-pods-runbook.md)) | GPU 3D reconstruction. External to DigitalOcean |
 | DashScope / Qwen realtime (`DASHSCOPE_*`) | Realtime voice model. **Singapore region by default**: read [`subprocessor-inventory.md`](subprocessor-inventory.md) before enabling |
 
+## DEVELOPMENT ONLY — no production integration
+
+| Path | What it is |
+|---|---|
+| `infra/genesis/` | Local read-only Genesis snapshots, Nexus dashboard and failover policy rehearsal; no CI deployment or real provider actions. See [bring-up plan](../infra/genesis/README.md). |
+
 ## LEGACY — retired platforms; do not run for a release
 
 | Path | Was | Banner |

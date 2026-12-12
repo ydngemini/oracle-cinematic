@@ -51,7 +51,7 @@ Listed weakest to strongest:
 | 16 | Performance, indexes, cache | [16](16-performance-indexes-mobile-cache.md) | `tests_pass` | staging | `745f2fa`; 0141 tenant wall (L16-01); 0113 predicates dropped + 0144 (L16-03); JIT off for request transactions (0e29f5a) — all on staging 0a76a72; L16-04 keyset deal list 0162 (local); L16-05 no ungated service-worker cache read (local) | A10 capacity on production-shaped infra; no production target | T16.06 + AC16.04 |
 | 17 | Security, privacy, data lifecycle | [17](17-security-privacy-compliance-data-lifecycle.md) | `source_verified` | staging | `0739563`; ISO 27001 set (L17-06, v1.0 approved); L17-07..20 local 2026-10-14 (card redaction, unsubscribe 0146, alerts, HOOK-3, log-PII, audit drain 0148, access review, demo-login guard, hashing, dep audit, admin-read audit, DR drill in CI, two-step sign-in 0150, security.txt); L17-21 local (SMS/transcript/chat-turn sealing 0152, clients + leads design); L17-22 (email subject/body, interaction-log subject/text, AI tool receipts, belief quotes, profile summaries sealing 0154, on staging); L17-23 local (clients lookup hashes + name tokens kept current, 0156, not yet searched); L17-24 local (sealing batches bounded, 0157); L17-26 local (operator routes refuse tenant roles); L17-27 local (SSRF: market-data redirects held to the allow-list); L17-28 local (plan images and walkthrough audio checked by content); L17-29 local (inline platform-admin checks classified; AWS observability operator-only); L17-56 local (environment operator sessions server-revocable, 0181, audit 28.3; emailed-code cool-down, L17-32); L17-57 local (offboarding Google revocation and closure Stripe renewal durable and confirmed, audits 22.1, 22.6, 22.7); L17-58 local (withdrawing a closure a legal hold blocked restores what it switched off); L17-59 local (a Team reinstatement switches the member's left-off numbers back on) | A01, A06; owner: security@/privacy@ mailboxes (L17-20); certification body, pentest, DPAs (L17-06) | Owner: name/email search semantics, then clients slice (b) (L17-23); scheduled off-host backups; log forwarding |
 | 18 | Billing, seats, analytics | [18](18-brokerage-billing-seat-plans-analytics.md) | `source_verified` | local | `a8bff54` (L18-02 `tests_pass`); L18-05 seat ceiling 0161 (local); L18-06 Stripe events in order, one checkout per brokerage 0169; L18-07 payment failure keeps reads and export, stops sends; L18-08 AI token budget for Neoh chat 0170; L18-09 every hosted call outside chat under it (local) | D-2026-10-12-02 (billable stage; seat number and who counts; past_due length; AI inference when lapsed; budget numbers) | T18.07 remaining channels; AC18.03 in Stripe test mode (owner keys) |
-| 19 | Production operations | [19](19-infrastructure-deploy-observability-recovery.md) | `source_verified` | staging | `745f2fa`; L19-04 property-data health, L19-05 valuation outcomes (0160), L19-06 relay health + property-data runbook (local); L19-07 restore verified only by decrypting restored ciphertext (local, DR-001) | No production app; A04; owner: SLO targets, on-call | Owner SLOs; AC19.06 |
+| 19 | Production operations | [19](19-infrastructure-deploy-observability-recovery.md) | `source_verified` | staging | `745f2fa`; L19-04 property-data health, L19-05 valuation outcomes (0160), L19-06 relay health + property-data runbook (local); L19-07 restore verified only by decrypting restored ciphertext (local, DR-001); L19-35 Genesis/Nexus isolated tests (local) | No production app; A04; owner: SLO targets, on-call | Owner SLOs; AC19.06 |
 | 20 | 20-agent launch certification | [20](20-twenty-agent-full-feature-launch-e2e-evaluation.md) | `source_verified` | local | `745f2fa`; launch backlog generated from the ledger (local) | Every row above; owner launch scope (T20.03) | T20.03 owner scope |
 
 Rollup is the weakest row. A category holding `external_configuration_required` or `blocked` rows shows them under "Open blockers" instead of hiding them in an average (L09 and L10 also hold `tests_pass` rows; see below).
@@ -6616,6 +6616,33 @@ audit_refs: ['35-02']
 decision_refs: []
 next_task: "35-02 commands_api.py slices done: commands_api keeps the command lifecycle (parse, stage, list, edit, release, approve, reject, withdraw) and its checks, plus the shared services the moved modules forward to: the provider-credential and Google token loaders, _handle_incoming_acs_call and _update_call_session, tenant_tx and require_feature. Next under 35-02: confirm the remaining large-module targets against the audit text, which is not in docs/ (session notes name ai_chat_agent.py, reconstruction_providers.py and ai_tools_read.py, unverified), then slice them the same way."
 updated: 2026-12-02
+```
+
+
+#### L19-35 Genesis/Nexus isolated local monitoring and recovery rehearsal
+```yaml
+status: tests_pass
+env: local
+base_sha: a56571873b88d5d19e9c2ae94d8c7145fdf877d1
+branch: feat/neoh-genesis-nexus
+files:
+  - infra/genesis/README.md
+  - infra/genesis/telemetry.py
+  - infra/genesis/recovery.py
+  - infra/genesis/nexus/index.html
+  - infra/genesis/tests/test_genesis.py
+  - docs/infrastructure-status.md
+tests:
+  - {cmd: "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=infra/genesis python3 -m unittest discover -s infra/genesis/tests -v", result: "6 passed, exit 0; missing metrics, GPU parsing, invalid node, recovery fences and quote gates", date: 2026-12-11}
+  - {cmd: "python3 infra/genesis/telemetry.py --node GN-01 --storage /nonexistent (development host, JSON assertions)", result: "pass; CPU and memory checked; GPU, storage, ZFS, network and UPS unavailable; not Genesis hardware evidence", date: 2026-12-11}
+  - {cmd: "node --check /tmp/neoh-nexus-check.js (script extracted from index.html)", result: "exit 0; syntax only, not browser interaction test", date: 2026-12-11}
+authz_checked: "No application roles, customer data, network requests, deployment, cloud provisioning or server commands added. Offline snapshot import and simulation only."
+blockers:
+  - "GN-01 hardware, CUDA Blackwell compatibility, real reconstruction capacity, authenticated telemetry and operator-approved private connectivity are not verified."
+  - "No real job dispatch, database access, wall-power sensor, automated failover or cloud integration. Browser interaction and full CI not run."
+  - "Owner approval required for customer data, provider spend, staging deployment and production promotion."
+next_task: "Staging-only Genesis adapter using existing durable reconstruction provider and queue, job leases/fencing, scoped object transport, quality gate and failure tests; preserve current DigitalOcean deployment."
+updated: 2026-12-11
 ```
 
 ### L20
